@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v0.9** (dans le titre de la page et en tête de ⚙ Réglages : vérifier que chaque appareil a la même ;
+**Version actuelle : v1.0** (dans le titre de la page et en tête de ⚙ Réglages : vérifier que chaque appareil a la même ;
 sinon, fermer et rouvrir l'appli, ou Ctrl+F5 sur PC).
 
 GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par une
@@ -27,6 +27,7 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
   décalent ; Retour arrière juste après la puce remonte d'un niveau. Insérer ou décaler un élément
   renumérote les suivants. Les lignes commençant par `* `, `+ `, `• `, `– `, `1) `, `a) ` sont
   aussi reconnues.
+- **Correcteur orthographique** du navigateur (français), sauf dans les blocs de code.
 - **Code** : bouton `</>` (balises ``` autour de la sélection ou de la ligne ; dans un bloc, les
   retire) et détection automatique au collage. Affiché plus petit, en police à chasse fixe et en
   couleur ; pas de listes automatiques dans le code ; Tab insère 2 espaces, Entrée garde le retrait.
@@ -50,11 +51,11 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
   fichier copié dans l'explorateur. Synchronisées sur tous les appareils, 10 images et 10 fichiers
   au plus par onglet.
   - **Images** : vignettes ; toucher une vignette : agrandir, copier, supprimer.
-  - **Fichiers texte** (code, `.txt`, `.json`, `.html`, `.js`, `.md`, `.csv`, `.svg`…, 1 Mo au plus) :
+  - **Fichiers texte** (code, `.txt`, `.json`, `.html`, `.js`, `.md`, `.csv`, `.svg`…, 25 Mo au plus) :
     carte 📄 ; leur contenu est **inclus dans Copier**, après la note, dans
     `<document nom="…">…</document>`. Toucher la carte : Télécharger, Partager (téléphone), Copier le
-    contenu, Insérer dans la note, Supprimer.
-  - **Archives** (`.zip`, `.7z`, `.rar`, `.tar`, `.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, 10 Mo au plus) :
+    contenu, Insérer dans la note (si la note reste sous 1 million de caractères), Supprimer.
+  - **Archives** (`.zip`, `.7z`, `.rar`, `.tar`, `.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, 25 Mo au plus) :
     carte 🗜 avec la progression de l'envoi ; téléchargées seulement quand on les ouvre sur les autres
     appareils ; Télécharger, Partager, Supprimer. Non incluses dans Copier (le message le signale).
     Pour un gros fichier, Partager ou Télécharger évite les collages coupés par le presse-papiers.
@@ -118,8 +119,5 @@ les règles Firebase interdisent de lister la base.
   des pièces jointes `i1…`, ordre des onglets `ordre` ; contenus des pièces jointes
   `images/<clé>/<id>/<morceau>`. Sur un bloc-notes entier, seule la
   suppression est autorisée.
-- **Page de test (v1.0)** : fichiers texte jusqu'à **25 Mo** comme les archives (au lieu de 1 Mo ;
-  « Insérer dans la note » n'est proposé que si la note reste sous 1 million de caractères) ;
-  **correcteur orthographique** du navigateur activé (français), sauf dans les blocs de code.
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
