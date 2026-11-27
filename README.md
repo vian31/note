@@ -118,5 +118,8 @@ les règles Firebase interdisent de lister la base.
   des pièces jointes `i1…`, ordre des onglets `ordre` ; contenus des pièces jointes
   `images/<clé>/<id>/<morceau>`. Sur un bloc-notes entier, seule la
   suppression est autorisée.
+- **Page de test (v1.0)** : fichiers texte jusqu'à **25 Mo** comme les archives (au lieu de 1 Mo ;
+  « Insérer dans la note » n'est proposé que si la note reste sous 1 million de caractères) ;
+  **correcteur orthographique** du navigateur activé (français), sauf dans les blocs de code.
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v0.9 (test)</title>
+<title>Note v1.0 (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v0.9';
+  window.VERSION_NOTE = 'v1.0';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -362,7 +362,11 @@
   }
 
   const decorations = new Map(); // une décoration par combinaison de classes
-  const decoDe = c => { if (!decorations.has(c)) decorations.set(c, Decoration.line({ class: c })); return decorations.get(c); };
+  // Lignes de code : pas de correcteur orthographique (il soulignerait tout le code)
+  const decoDe = c => {
+    if (!decorations.has(c)) decorations.set(c, Decoration.line(/cm-code|cm-cloture/.test(c) ? { class: c, attributes: { spellcheck: 'false' } } : { class: c }));
+    return decorations.get(c);
+  };
   function decorerCode(state) {
     const lignes = state.doc.toString().split('\n'), { estCode } = blocsDeCode(lignes);
     const classes = lignes.map((l, i) => estCode[i] ? (CLOTURE.test(l) ? 'cm-cloture' : 'cm-code') : TITRE.test(l) ? 'cm-titre' : '');
@@ -524,7 +528,8 @@
     ]),
     // Majuscule automatique (début de phrase) et correction du clavier, comme une zone de texte
     // normale : CodeMirror les désactive par défaut (pensé pour le code)
-    EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'sentences', autocorrect: 'on', 'aria-label': 'Note' }),
+    // Correcteur orthographique du navigateur (soulignés rouges ; dictionnaire de l'appareil, français par défaut)
+    EditorView.contentAttributes.of({ spellcheck: 'true', lang: 'fr', autocapitalize: 'sentences', autocorrect: 'on', 'aria-label': 'Note' }),
     EditorView.domEventHandlers({
       paste: e => surCollage(e),
       dragover: e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); return false; },
@@ -1654,6 +1659,8 @@
 
   // ---- Stockage et synchronisation ----
   const TAILLE_MORCEAU = 150000;
+  // Fichier joint (texte ou archive) : 25 Mo au plus (stockage Firebase gratuit : 1 Go ; mémoire du téléphone)
+  const MAX_OCTETS_PIECE = 25 * 1024 * 1024;
   const urlMorceau = (id, k) => `${base}/images/${cle}/${id}/${k}.json`;
   const urlPiece = id => `${base}/images/${cle}/${id}.json`;
   const contenus = new Map(); // id → contenu complet : data URL (image, archive) ou texte (fichier texte)
@@ -1990,7 +1997,9 @@
 
   // ---- Fichiers texte (code, JSON, HTML, CSV…) ----
   // Leur contenu est inclus dans Copier, à la suite de la note. PDF et autres binaires sont refusés.
-  const MAX_FICHIERS = 10, MAX_OCTETS_FICHIER = 1024 * 1024; // MAX_FICHIERS : archives comprises
+  // Taille : une seule limite pour tous les fichiers joints, texte ou archive (MAX_OCTETS_PIECE)
+  const MAX_FICHIERS = 10; // archives comprises
+  const MAX_CARACTERES_NOTE = 1000000; // limite d'une note dans les règles Firebase
   const BINAIRE = /\.(pdf|zip|rar|7z|gz|tgz|bz2|xz|tar|jar|apk|exe|dll|so|dylib|bin|iso|dmg|docx?|xlsx?|pptx?|odt|ods|odp|epub|mp3|mp4|m4a|wav|ogg|mov|avi|mkv|webm|woff2?|ttf|otf|eot|ico|class|pyc|o|a|wasm|sqlite|db)$/i;
 
   // Contenu texte d'un fichier, ou null s'il est binaire (octet nul) ; UTF-8, sinon Windows-1252
@@ -2003,7 +2012,7 @@
 
   // Fichier texte ajouté à l'onglet ; false s'il n'est pas du texte (binaire)
   async function ajouterTexte(o, fichier, nom) {
-    if (fichier.size > MAX_OCTETS_FICHIER) { annoncer(`« ${nom} » : 1 Mo au plus par fichier texte`); return true; }
+    if (fichier.size > MAX_OCTETS_PIECE) { annoncer(`« ${nom} » : ${enKo(MAX_OCTETS_PIECE)} au plus par fichier`); return true; }
     const texte = BINAIRE.test(nom) ? null : await lireTexte(fichier).catch(() => null);
     if (texte === null) return false;
     ajouterPiece(o, { f: nom, o: fichier.size, donnees: texte });
@@ -2039,13 +2048,15 @@
     const contenu = contenus.get(id);
     if (contenu === undefined) { annoncer('Fichier pas encore téléchargé (réseau)'); return; }
     const lignes = contenu.replace(/\r?\n$/, '').split('\n').length;
+    // une note fait au plus 1 million de caractères (règles Firebase) : au-delà, pas d'insertion
+    const inserable = note.value.length + contenu.length + 100 < MAX_CARACTERES_NOTE;
     let partageable = false;
     try { partageable = tactile && !!navigator.canShare?.({ files: [fichierDe(x, contenu)] }); } catch {}
     const r = await popup({
       message: `📄 ${x.f} · ${enKo(x.o)} · ${lignes} ligne${lignes > 1 ? 's' : ''}. Son contenu est inclus dans Copier, à la suite de la note.`,
       boutons: [
         { texte: 'Supprimer', classe: 'danger', valeur: 'supprimer' },
-        { texte: 'Insérer dans la note', valeur: 'inserer' },
+        ...(inserable ? [{ texte: 'Insérer dans la note', valeur: 'inserer' }] : []),
         { texte: 'Copier le contenu', valeur: 'copier' },
         ...(partageable ? [{ texte: 'Partager', valeur: 'partager' }] : []),
         { texte: 'Fermer', classe: 'annuler', valeur: null },
@@ -2066,7 +2077,7 @@
 
   // ---- Archives (zip, 7z, rar, tar, gz…) ----
   // Rangées telles quelles (base64), à télécharger ou partager ; non incluses dans Copier.
-  const MAX_OCTETS_ARCHIVE = 10 * 1024 * 1024;
+
   const ARCHIVE = /\.(zip|7z|rar|tar|gz|tgz|bz2|tbz2?|xz|txz|zst|tzst)$/i;
   const TYPES_ARCHIVE = { zip: 'application/zip', '7z': 'application/x-7z-compressed', rar: 'application/vnd.rar', tar: 'application/x-tar',
     gz: 'application/gzip', tgz: 'application/gzip', bz2: 'application/x-bzip2', xz: 'application/x-xz', zst: 'application/zstd' };
@@ -2075,7 +2086,7 @@
 
   // Archive ajoutée à l'onglet ; false si elle est illisible
   async function ajouterArchive(o, fichier, nom) {
-    if (fichier.size > MAX_OCTETS_ARCHIVE) { annoncer(`« ${nom} » : 10 Mo au plus par archive`); return true; }
+    if (fichier.size > MAX_OCTETS_PIECE) { annoncer(`« ${nom} » : ${enKo(MAX_OCTETS_PIECE)} au plus par fichier`); return true; }
     let donnees;
     try { donnees = await enDataURL(new Blob([fichier], { type: typeArchive(nom) })); } catch { return false; }
     ajouterPiece(o, { f: nom, o: fichier.size, b: 1, donnees });
