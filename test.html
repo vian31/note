@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.0 (test)</title>
+<title>Note v1.1 (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.0';
+  window.VERSION_NOTE = 'v1.1';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -599,11 +599,12 @@
         voile.onclick = document.onkeydown = champ.onkeydown = null;
         resoudre({ valeur, champ: champ.value.trim() });
       };
-      boutons.forEach(({ texte, classe, valeur }) => {
+      // faire : exécuté pendant le toucher lui-même (partager, ouvrir un onglet l'exigent)
+      boutons.forEach(({ texte, classe, valeur, faire }) => {
         const b = document.createElement('button');
         b.textContent = texte;
         if (classe) b.className = classe;
-        b.onclick = () => fermer(valeur);
+        b.onclick = () => { if (faire) faire(); fermer(valeur); };
         zone.append(b);
       });
       // Entrée valide la fenêtre ; la frappe ne doit pas continuer vers l'éditeur qui reprend le focus
@@ -633,13 +634,22 @@
       action ? action.duree : Math.max(1500, message.length * 55));
   }
 
-  // Clé secrète : dans l'adresse (#…), sinon mémorisée sur l'appareil
-  const extraireCle = texte => (texte.includes('#') ? texte.split('#').pop() : texte).trim();
-  const nouvelleCle = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))))
-    .replace(/\+/g, '-').replace(/\//g, '_');
-  const lienSecret = cle => location.href.split('#')[0] + '#' + cle;
+  // Lien secret : …/#<clé>.<clé de chiffrement>, sinon mémorisé sur l'appareil
+  // - la clé désigne le bloc-notes : elle figure dans les adresses Firebase (le serveur la voit) ;
+  // - la clé de chiffrement (facultative, après le point) chiffre les pièces jointes. Elle n'est
+  //   jamais envoyée : la partie d'une adresse après # reste dans le navigateur.
+  const FORMAT_CLEF = /^[A-Za-z0-9_-]{43}$/;
+  const lireLien = texte => {
+    const [c = '', k = ''] = (texte.includes('#') ? texte.split('#').pop() : texte).trim().split('.');
+    return { cle: c, clef: FORMAT_CLEF.test(k) ? k : '' };
+  };
+  const aleatoire = n => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const nouvelleCle = () => aleatoire(18), nouvelleClef = () => aleatoire(32);
+  let clef = ''; // clé de chiffrement actuelle (vide : pièces jointes envoyées en clair)
+  const lienSecret = () => location.href.split('#')[0] + '#' + cle + (clef ? '.' + clef : '');
 
-  let cle = extraireCle(location.hash.slice(1));
+  let { cle, clef: clefDuLien } = lireLien(location.hash.slice(1));
   if (!FORMAT_CLE.test(cle)) cle = stock.lire('cle') || '';
   while (!FORMAT_CLE.test(cle)) {
     const r = await popup({
@@ -651,15 +661,72 @@
         { texte: 'Ouvrir', classe: 'principal', valeur: 'ouvrir' },
       ],
     });
-    if (r.valeur === 'nouveau') cle = nouvelleCle();
-    else { cle = extraireCle(r.champ); if (!FORMAT_CLE.test(cle)) annoncer('Lien invalide'); }
+    if (r.valeur === 'nouveau') { cle = nouvelleCle(); clefDuLien = nouvelleClef(); } // nouveau bloc-notes : chiffré d'emblée
+    else { ({ cle, clef: clefDuLien } = lireLien(r.champ)); if (!FORMAT_CLE.test(cle)) annoncer('Lien invalide'); }
   }
   stock.ecrire('cle', cle);
-  history.replaceState(null, '', lienSecret(cle));
+  // Clés de chiffrement connues de cet appareil (la dernière chiffre ; toutes servent à déchiffrer)
+  const clesConnuesTexte = (() => { try { return JSON.parse(stock.lire('clefs:' + cle) || '[]').filter(k => FORMAT_CLEF.test(k)); } catch { return []; } })();
+  function retenirClef(k) {
+    const l = [...clesConnuesTexte.filter(x => x !== k), k];
+    clesConnuesTexte.splice(0, clesConnuesTexte.length, ...l);
+    stock.ecrire('clefs:' + cle, JSON.stringify(l));
+    clef = k;
+  }
+  if (clefDuLien) retenirClef(clefDuLien); else clef = clesConnuesTexte[clesConnuesTexte.length - 1] || '';
+  history.replaceState(null, '', lienSecret());
   window.addEventListener('hashchange', () => {
-    const autre = extraireCle(location.hash.slice(1));
-    if (FORMAT_CLE.test(autre) && autre !== cle) location.reload();
+    const autre = lireLien(location.hash.slice(1));
+    if (FORMAT_CLE.test(autre.cle) && (autre.cle !== cle || (autre.clef && autre.clef !== clef))) location.reload();
   });
+
+  // ---- Chiffrement des pièces jointes (AES-GCM 256 bits) ----
+  // Contenu et description (nom, taille, vignette) sont chiffrés ; l'index ne garde en clair que
+  // l'identifiant, le nombre de morceaux, la date et l'empreinte de la clé utilisée (c).
+  const clesChiffrement = new Map(); // empreinte → CryptoKey
+  let empreinteActuelle = '';
+  const octetsDuTexte64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - t.length % 4) % 4)), c => c.charCodeAt(0));
+  async function preparerClef(k) {
+    const brut = octetsDuTexte64(k);
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', brut));
+    const empreinte = [...h.slice(0, 6)].map(x => x.toString(16).padStart(2, '0')).join('');
+    clesChiffrement.set(empreinte, await crypto.subtle.importKey('raw', brut, 'AES-GCM', false, ['encrypt', 'decrypt']));
+    return empreinte;
+  }
+  try {
+    for (const k of clesConnuesTexte) { const e = await preparerClef(k); if (k === clef) empreinteActuelle = e; }
+  } catch { empreinteActuelle = ''; } // navigateur sans WebCrypto (page non sécurisée) : pas de chiffrement
+  // Base64 rapide pour de gros volumes (le navigateur fait le travail)
+  const en64 = octets => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = ko; r.readAsDataURL(new Blob([octets])); });
+  const de64 = async t => new Uint8Array(await (await fetch('data:application/octet-stream;base64,' + t)).arrayBuffer());
+  const joindre = (...parties) => { const r = new Uint8Array(parties.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parties) { r.set(p, i); i += p.length; } return r; };
+  async function chiffrer(octets) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, clesChiffrement.get(empreinteActuelle), octets));
+    return en64(joindre(iv, ct));
+  }
+  async function dechiffrer(texte, empreinte) {
+    const cleK = clesChiffrement.get(empreinte);
+    if (!cleK) throw new Error('clé absente');
+    const o = await de64(texte);
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: o.subarray(0, 12) }, cleK, o.subarray(12)));
+  }
+  // Contenu (texte, ou data URL d'une image ou d'un fichier binaire) ↔ octets à chiffrer
+  // octet 0 : 0 = texte (UTF-8 ensuite), 1 = data URL (longueur de l'en-tête sur 2 octets, en-tête, données brutes)
+  async function contenuVersOctets(contenu, estTexte) {
+    if (estTexte) return joindre([0], new TextEncoder().encode(contenu));
+    const i = contenu.indexOf(','), entete = new TextEncoder().encode(contenu.slice(0, i + 1));
+    return joindre([1, entete.length >> 8, entete.length & 255], entete, await de64(contenu.slice(i + 1)));
+  }
+  async function octetsVersContenu(o) {
+    if (o[0] === 0) return new TextDecoder().decode(o.subarray(1));
+    const n = (o[1] << 8) | o[2];
+    return new TextDecoder().decode(o.subarray(3, 3 + n)) + await en64(o.subarray(3 + n));
+  }
+  const chiffrerContenu = async (contenu, estTexte) => chiffrer(await contenuVersOctets(contenu, estTexte));
+  const dechiffrerContenu = async (texte, empreinte) => octetsVersContenu(await dechiffrer(texte, empreinte));
+  const chiffrerDescription = async d => chiffrer(new TextEncoder().encode(JSON.stringify(d)));
+  const dechiffrerDescription = async (texte, empreinte) => JSON.parse(new TextDecoder().decode(await dechiffrer(texte, empreinte)));
   // Restes de la toute première version (sans clé)
   ['note:note', 'note:note2', 'note:note3'].forEach(stock.effacer);
 
@@ -693,11 +760,14 @@
     try { return validerIndex(JSON.parse(stock.lire(cache + ':images') || '[]')); } catch { return []; }
   }
   // Entrées d'index valides seulement (elles viennent du serveur)
+  // Description en clair valide : fichier (f : nom, o : taille) ou image (vignette)
+  const descriptionValide = x => typeof x.f === 'string' ? x.f.length >= 1 && x.f.length <= 200 && Number.isInteger(x.o)
+    : typeof x.mini === 'string' && x.mini.startsWith('data:image/');
+  // Entrée chiffrée : description dans e, empreinte de la clé dans c
+  const estChiffree = x => typeof x.e === 'string' && typeof x.c === 'string' && /^[0-9a-f]{12}$/.test(x.c);
   function validerIndex(liste) {
     return Array.isArray(liste) ? liste.filter(x => x && typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id)
-      && Number.isInteger(x.n) && x.n >= 1 && x.n <= 1000
-      && (typeof x.f === 'string' ? x.f.length >= 1 && x.f.length <= 200 && Number.isInteger(x.o) // fichier texte
-        : typeof x.mini === 'string' && x.mini.startsWith('data:image/'))) : [];
+      && Number.isInteger(x.n) && x.n >= 1 && x.n <= 1000 && (estChiffree(x) || descriptionValide(x))) : [];
   }
 
   // ---- Notes ----
@@ -1649,13 +1719,14 @@
     remplacer(note.selectionStart, note.selectionEnd, texte, 'input.paste');
   }
 
-  // ==== Pièces jointes : images, fichiers texte, archives ====
+  // ==== Pièces jointes : images, fichiers texte, autres fichiers (PDF, archives…) ====
   // Toutes rangées de la même façon : contenu découpé en morceaux de texte dans Firebase
   // (images/<clé>/<id>/<k> : même domaine et même format JSON que les notes, ce qui passe les
   // proxys d'entreprise). Un index par onglet (i<n>), synchronisé comme les notes, décrit chaque
-  // pièce : image (vignette, dimensions), fichier texte (f : nom, o : taille) ou archive (b : 1).
-  // Les contenus sont téléchargés une fois puis gardés sur l'appareil (IndexedDB) ;
-  // les archives, lourdes, seulement quand on les ouvre.
+  // pièce : image (vignette, dimensions), fichier texte (f : nom, o : taille) ou autre fichier (b : 1) ;
+  // avec une clé de chiffrement, cette description et le contenu sont chiffrés (voir Chiffrement).
+  // Les contenus sont téléchargés une fois puis gardés sur l'appareil (IndexedDB) ; les fichiers
+  // binaires, lourds, seulement quand on les ouvre (sauf les PDF).
 
   // ---- Stockage et synchronisation ----
   const TAILLE_MORCEAU = 150000;
@@ -1698,10 +1769,30 @@
   const instant = () => horloge = Math.max(Date.now(), horloge + 1);
   const pieces = o => [...o.distantes, ...o.locales].sort((a, b) => (a.t || 0) - (b.t || 0));
 
-  function enregistrerIndex(o, liste, etag) {
-    o.distantes = validerIndex(liste);
+  // Entrées telles qu'affichées : description chiffrée remise en clair ; sans la clé, pièce
+  // verrouillée (🔒) qu'on peut seulement supprimer
+  async function ouvrirEntrees(liste) {
+    return Promise.all(liste.map(async x => {
+      if (!estChiffree(x)) return x;
+      const base = { id: x.id, n: x.n, t: x.t, c: x.c };
+      try {
+        const d = await dechiffrerDescription(x.e, x.c);
+        const ouverte = { ...base, f: d.f, o: d.o, b: d.b, w: d.w, h: d.h, mini: d.mini };
+        Object.keys(ouverte).forEach(k => ouverte[k] === undefined && delete ouverte[k]);
+        if (descriptionValide(ouverte)) return ouverte;
+      } catch {}
+      return { ...base, verrou: true };
+    }));
+  }
+
+  // Index reçu du serveur (ou après une modification) ; les réponses dans le désordre sont ignorées
+  async function enregistrerIndex(o, liste, etag) {
+    const tour = o.tourIndex = (o.tourIndex || 0) + 1;
     if (etag !== undefined) o.etagIndex = etag;
-    stock.ecrire(o.cache + ':images', JSON.stringify(o.distantes));
+    const entrees = await ouvrirEntrees(validerIndex(liste));
+    if (tour !== o.tourIndex) return;
+    o.distantes = entrees;
+    stock.ecrire(o.cache + ':images', JSON.stringify(entrees.filter(x => !x.verrou)));
     if (o === actif) afficherPieces();
     telechargerPieces(o);
   }
@@ -1716,7 +1807,7 @@
     const brut = await r.json();
     let liste = [];
     try { liste = typeof brut === 'string' ? JSON.parse(brut) : []; } catch {}
-    enregistrerIndex(o, liste, r.headers.get('ETag'));
+    await enregistrerIndex(o, liste, r.headers.get('ETag'));
   }
 
   // Modifie l'index : lecture, modification, envoi conditionnel ; recommence si un autre appareil a écrit entre-temps
@@ -1732,7 +1823,7 @@
       const e = await fetch(o.urlIndex, { method: 'PUT', headers: etag ? { ...entetesLecture, 'if-match': etag } : entetesLecture, body: corps });
       if (e.status === 412) continue;
       if (!e.ok) throw new Error(e.status);
-      enregistrerIndex(o, nouvelle, e.headers.get('ETag'));
+      await enregistrerIndex(o, nouvelle, e.headers.get('ETag'));
       return;
     }
     throw new Error('index occupé');
@@ -1771,20 +1862,28 @@
     try {
       // après un échec, morceaux deux fois plus petits (proxy qui limiterait la taille des requêtes)
       const taille = local.taille ||= TAILLE_MORCEAU;
-      const morceaux = decouper(local.donnees, taille);
+      // chiffré une seule fois, même si l'envoi est repris
+      if (local.charge === undefined) {
+        local.empreinte = empreinteActuelle;
+        local.charge = local.empreinte ? await chiffrerContenu(local.donnees, !!local.f && !local.b) : local.donnees;
+      }
+      const morceaux = decouper(local.charge, taille);
       for (let k = 0; k < morceaux.length; k++) {
         await envoyerMorceau(urlMorceau(local.id, k), morceaux[k]);
         if (morceaux.length > 3) { local.progres = Math.round((k + 1) * 100 / morceaux.length); if (o === actif) afficherPieces(); }
       }
       // la pièce n'apparaît ailleurs qu'une fois tous ses morceaux arrivés
-      const entree = local.f ? { id: local.id, n: morceaux.length, f: local.f, o: local.o, t: local.t, ...(local.b ? { b: 1 } : {}) }
-        : { id: local.id, n: morceaux.length, w: local.w, h: local.h, mini: local.mini, t: local.t };
+      const description = local.f ? { f: local.f, o: local.o, ...(local.b ? { b: 1 } : {}) }
+        : { w: local.w, h: local.h, mini: local.mini, o: local.donnees.length };
+      const entree = local.empreinte
+        ? { id: local.id, n: morceaux.length, t: local.t, c: local.empreinte, e: await chiffrerDescription(description) }
+        : { id: local.id, n: morceaux.length, t: local.t, ...description };
       if (local.supprimee) return; // supprimée pendant l'envoi
       await modifierIndex(o, liste => liste.some(x => x.id === local.id) ? liste : [...liste, entree]);
       o.locales = o.locales.filter(x => x !== local);
     } catch {
       local.statut = 'erreur';
-      local.taille = Math.max(20000, Math.ceil(Math.min(local.taille, local.donnees.length) / 2));
+      local.taille = Math.max(20000, Math.ceil(Math.min(local.taille, (local.charge ?? local.donnees).length) / 2));
     } finally {
       local.enCours = false;
     }
@@ -1808,10 +1907,11 @@
 
   // Téléchargement des contenus absents de l'appareil
   const enTelechargement = new Set();
-  // Les archives (lourdes) ne sont téléchargées qu'à la demande (idDemande)
+  // Les fichiers binaires (lourds) ne sont téléchargés qu'à la demande (idDemande), sauf les PDF,
+  // prêts pour « Partager tout » ; une pièce verrouillée (clé absente) ne l'est jamais
   async function telechargerPieces(o, idDemande) {
     for (const im of o.distantes) {
-      if (contenus.has(im.id) || enTelechargement.has(im.id) || (im.b && im.id !== idDemande)) continue;
+      if (contenus.has(im.id) || enTelechargement.has(im.id) || im.verrou || (im.b && !estPdf(im) && im.id !== idDemande)) continue;
       enTelechargement.add(im.id);
       try {
         let donnees = await idb.lire(im.id);
@@ -1820,6 +1920,7 @@
             fetch(`${urlMorceau(im.id, k)}?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status))));
           if (morceaux.some(m => typeof m !== 'string')) throw new Error('incomplet');
           donnees = morceaux.join('');
+          if (im.c) donnees = await dechiffrerContenu(donnees, im.c);
           if ((!im.f || im.b) && !donnees.startsWith('data:')) throw new Error('invalide');
           idb.ecrire(im.id, donnees);
         }
@@ -1851,7 +1952,7 @@
     ids.forEach(id => o.masquees.add(id));
     if (o === actif) afficherPieces();
     const minuteur = setTimeout(async () => {
-      try { await supprimerPieces(o, ids); } catch { annoncer('Images : suppression impossible (réseau)'); }
+      try { await supprimerPieces(o, ids); } catch { annoncer('Suppression impossible (réseau)'); }
       ids.forEach(id => o.masquees.delete(id));
       if (o === actif) afficherPieces();
     }, DELAI_ANNULER);
@@ -1866,7 +1967,7 @@
     });
   }
 
-  // ---- Cartes sous la note (vignettes d'images, fichiers, archives) ----
+  // ---- Cartes sous la note (vignettes d'images, fichiers) ----
   const zonePieces = document.getElementById('pieces');
   const enKo = n => n < 1024 ? `${n} o` : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1048576).toFixed(1).replace('.', ',')} Mo`;
 
@@ -1874,14 +1975,15 @@
     const o = actif, liste = pieces(o).map(x => x.statut ? x : { ...x, statut: 'ok' }).filter(x => !o.masquees.has(x.id));
     zonePieces.hidden = !liste.length;
     zonePieces.replaceChildren(...liste.map(x => {
-      const b = document.createElement('button'), quoi = x.f ? 'le fichier' : 'l\'image';
-      b.className = (x.f ? 'fichier ' : '') + (x.statut === 'ok' ? '' : x.statut === 'erreur' ? 'erreur' : 'envoi');
-      b.title = x.statut === 'erreur' ? 'Envoi impossible : toucher pour réessayer' : x.f ? `${x.f} : télécharger, copier, insérer…` : 'Voir l\'image';
-      if (x.f) {
+      const b = document.createElement('button'), quoi = x.f || x.verrou ? 'le fichier' : 'l\'image';
+      b.className = (x.f || x.verrou ? 'fichier ' : '') + (x.statut === 'ok' ? '' : x.statut === 'erreur' ? 'erreur' : 'envoi');
+      b.title = x.statut === 'erreur' ? 'Envoi impossible : toucher pour réessayer' : x.verrou ? 'Pièce chiffrée : clé absente sur cet appareil'
+        : x.f ? `${x.f} : ${x.b ? 'ouvrir, télécharger, partager…' : 'télécharger, copier, insérer…'}` : 'Voir l\'image';
+      if (x.f || x.verrou) {
         const nom = document.createElement('span'), taille = document.createElement('span');
-        nom.className = 'nom'; nom.textContent = (x.b ? '🗜 ' : '📄 ') + x.f;
+        nom.className = 'nom'; nom.textContent = x.verrou ? '🔒 Pièce chiffrée' : `${iconeDe(x)} ${x.f}`;
         taille.className = 'taille';
-        taille.textContent = x.statut === 'envoi' && x.progres !== undefined ? `envoi ${x.progres} %` : enKo(x.o);
+        taille.textContent = x.verrou ? 'clé absente' : x.statut === 'envoi' && x.progres !== undefined ? `envoi ${x.progres} %` : enKo(x.o);
         b.append(nom, taille);
       }
       if (x.mini) { const img = document.createElement('img'); img.src = x.mini; img.alt = ''; b.append(img); }
@@ -1891,10 +1993,10 @@
       croix.title = 'Supprimer ' + quoi;
       croix.setAttribute('role', 'button');
       croix.setAttribute('aria-label', 'Supprimer ' + quoi);
-      croix.onclick = e => { e.stopPropagation(); supprimerPiecesDiffere(o, [x.id], x.b ? 'Archive supprimée' : x.f ? 'Fichier supprimé' : 'Image supprimée'); };
+      croix.onclick = e => { e.stopPropagation(); supprimerPiecesDiffere(o, [x.id], x.f || x.verrou ? 'Fichier supprimé' : 'Image supprimée'); };
       b.append(croix);
       b.addEventListener('mousedown', e => e.preventDefault());
-      b.onclick = () => x.statut === 'erreur' ? televerser(o, x) : x.f ? ouvrirFichier(o, x.id) : ouvrirImage(o, x.id);
+      b.onclick = () => x.statut === 'erreur' ? televerser(o, x) : x.verrou ? expliquerVerrou() : x.f ? ouvrirFichier(o, x.id) : ouvrirImage(o, x.id);
       return b;
     }));
   }
@@ -1964,7 +2066,7 @@
   }
 
   // Images de l'onglet prêtes à être copiées (dans l'ordre d'affichage)
-  const imagesPretes = o => pieces(o).filter(x => !x.f && !o.masquees.has(x.id)).map(x => contenus.get(x.id)).filter(Boolean);
+  const imagesPretes = o => pieces(o).filter(x => !x.f && !x.verrou && !o.masquees.has(x.id)).map(x => contenus.get(x.id)).filter(Boolean);
 
   // Visionneuse
   const visionneuse = document.getElementById('visionneuse'), grande = document.getElementById('grande');
@@ -1996,9 +2098,9 @@
   };
 
   // ---- Fichiers texte (code, JSON, HTML, CSV…) ----
-  // Leur contenu est inclus dans Copier, à la suite de la note. PDF et autres binaires sont refusés.
+  // Leur contenu est inclus dans Copier, à la suite de la note.
   // Taille : une seule limite pour tous les fichiers joints, texte ou archive (MAX_OCTETS_PIECE)
-  const MAX_FICHIERS = 10; // archives comprises
+  const MAX_FICHIERS = 10; // fichiers de tout type
   const MAX_CARACTERES_NOTE = 1000000; // limite d'une note dans les règles Firebase
   const BINAIRE = /\.(pdf|zip|rar|7z|gz|tgz|bz2|xz|tar|jar|apk|exe|dll|so|dylib|bin|iso|dmg|docx?|xlsx?|pptx?|odt|ods|odp|epub|mp3|mp4|m4a|wav|ogg|mov|avi|mkv|webm|woff2?|ttf|otf|eot|ico|class|pyc|o|a|wasm|sqlite|db)$/i;
 
@@ -2010,9 +2112,8 @@
     return new TextDecoder('windows-1252').decode(octets);
   }
 
-  // Fichier texte ajouté à l'onglet ; false s'il n'est pas du texte (binaire)
+  // Fichier texte ajouté à l'onglet ; false s'il n'est pas du texte (il sera rangé comme binaire)
   async function ajouterTexte(o, fichier, nom) {
-    if (fichier.size > MAX_OCTETS_PIECE) { annoncer(`« ${nom} » : ${enKo(MAX_OCTETS_PIECE)} au plus par fichier`); return true; }
     const texte = BINAIRE.test(nom) ? null : await lireTexte(fichier).catch(() => null);
     if (texte === null) return false;
     ajouterPiece(o, { f: nom, o: fichier.size, donnees: texte });
@@ -2025,7 +2126,8 @@
   function texteAvecFichiers(o, texte) {
     const fichiers = fichiersDeOnglet(o), prets = fichiers.filter(x => contenus.has(x.id));
     const blocs = prets.map(x => blocFichier(x.f, contenus.get(x.id)));
-    return { texte: [texte, ...blocs].filter(Boolean).join('\n\n'), fichiers: prets.length, manquants: fichiers.length - prets.length, archives: archivesDeOnglet(o).length };
+    return { texte: [texte, ...blocs].filter(Boolean).join('\n\n'), fichiers: prets.length, manquants: fichiers.length - prets.length,
+      binaires: binairesDeOnglet(o).length, verrouillees: verrouilleesDeOnglet(o).length };
   }
 
   const fichierDe = (x, contenu) => new File([contenu], x.f, { type: /\.(json)$/i.test(x.f) ? 'application/json' : 'text/plain' });
@@ -2043,7 +2145,7 @@
   async function ouvrirFichier(o, id) {
     const x = [...o.distantes, ...o.locales].find(y => y.id === id);
     if (!x) return;
-    if (x.b) return ouvrirArchive(o, x);
+    if (x.b) return ouvrirBinaire(o, x);
     if (!contenus.has(id)) await telechargerPieces(o);
     const contenu = contenus.get(id);
     if (contenu === undefined) { annoncer('Fichier pas encore téléchargé (réseau)'); return; }
@@ -2075,64 +2177,93 @@
     }
   }
 
-  // ---- Archives (zip, 7z, rar, tar, gz…) ----
-  // Rangées telles quelles (base64), à télécharger ou partager ; non incluses dans Copier.
+  // ---- Autres fichiers : PDF, archives, documents, audio, vidéo… ----
+  // Rangés tels quels (base64), à ouvrir, télécharger ou partager ; non inclus dans Copier
+  // (le presse-papiers ne transporte que du texte et des images).
+  const TYPES = {
+    pdf: 'application/pdf', zip: 'application/zip', '7z': 'application/x-7z-compressed', rar: 'application/vnd.rar', tar: 'application/x-tar',
+    gz: 'application/gzip', tgz: 'application/gzip', bz2: 'application/x-bzip2', xz: 'application/x-xz', zst: 'application/zstd',
+    doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    odt: 'application/vnd.oasis.opendocument.text', ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation',
+    rtf: 'application/rtf', epub: 'application/epub+zip', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac',
+    mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska', avi: 'video/x-msvideo',
+  };
+  const extension = nom => (/\.([a-z0-9]+)$/i.exec(nom) || [])[1]?.toLowerCase() || '';
+  const typeDe = nom => TYPES[extension(nom)] || 'application/octet-stream';
+  const estPdf = x => extension(x.f || '') === 'pdf';
+  const FAMILLES = [
+    [/^pdf$/, '📕'], [/^(zip|7z|rar|tar|gz|tgz|bz2|tbz2?|xz|txz|zst|tzst)$/, '🗜'], [/^(docx?|odt|rtf|pages|epub)$/, '📝'],
+    [/^(xlsx?|ods|numbers)$/, '📊'], [/^(pptx?|odp|key)$/, '📽'], [/^(mp3|m4a|wav|ogg|opus|flac|aac|wma)$/, '🎵'],
+    [/^(mp4|m4v|mov|webm|mkv|avi|wmv)$/, '🎬'], [/^(heic|heif|tiff?|bmp|raw|psd)$/, '🖼'],
+  ];
+  const iconeDe = x => !x.b ? '📄' : (FAMILLES.find(([re]) => re.test(extension(x.f))) || [, '📦'])[1];
+  // Le navigateur sait afficher les PDF, l'audio et la vidéo
+  const ouvrable = x => /^(application\/pdf|audio\/|video\/)/.test(typeDe(x.f));
+  const binairesDeOnglet = o => pieces(o).filter(x => x.b && !o.masquees.has(x.id));
+  const verrouilleesDeOnglet = o => pieces(o).filter(x => x.verrou && !o.masquees.has(x.id));
 
-  const ARCHIVE = /\.(zip|7z|rar|tar|gz|tgz|bz2|tbz2?|xz|txz|zst|tzst)$/i;
-  const TYPES_ARCHIVE = { zip: 'application/zip', '7z': 'application/x-7z-compressed', rar: 'application/vnd.rar', tar: 'application/x-tar',
-    gz: 'application/gzip', tgz: 'application/gzip', bz2: 'application/x-bzip2', xz: 'application/x-xz', zst: 'application/zstd' };
-  const typeArchive = nom => TYPES_ARCHIVE[nom.split('.').pop().toLowerCase()] || 'application/octet-stream';
-  const archivesDeOnglet = o => pieces(o).filter(x => x.b && !o.masquees.has(x.id));
-
-  // Archive ajoutée à l'onglet ; false si elle est illisible
-  async function ajouterArchive(o, fichier, nom) {
-    if (fichier.size > MAX_OCTETS_PIECE) { annoncer(`« ${nom} » : ${enKo(MAX_OCTETS_PIECE)} au plus par fichier`); return true; }
+  // Fichier binaire ajouté à l'onglet ; false s'il est illisible
+  async function ajouterBinaire(o, fichier, nom) {
     let donnees;
-    try { donnees = await enDataURL(new Blob([fichier], { type: typeArchive(nom) })); } catch { return false; }
+    try { donnees = await enDataURL(new Blob([fichier], { type: fichier.type || typeDe(nom) })); } catch { return false; }
     ajouterPiece(o, { f: nom, o: fichier.size, b: 1, donnees });
     return true;
   }
+  // Fichier reconstruit à partir des données (data URL)
+  const fichierBinaire = async (x, donnees) => { const blob = await versBlob(donnees); return new File([blob], x.f, { type: blob.type || typeDe(x.f) }); };
+  const partageable = fichier => { try { return tactile && !!navigator.canShare?.({ files: [fichier] }); } catch { return false; } };
 
-  // Archive : fichier reconstruit à partir des données (base64), prêt avant le toucher sur Partager
-  async function ouvrirArchive(o, x) {
+  // Le fichier est prêt avant l'ouverture de la fenêtre : partager et ouvrir doivent suivre le toucher
+  async function ouvrirBinaire(o, x) {
     if (!contenus.has(x.id)) {
       annoncer(`Téléchargement de « ${x.f} » (${enKo(x.o)})…`);
       await telechargerPieces(o, x.id);
     }
     const donnees = contenus.get(x.id);
-    if (donnees === undefined) { annoncer('Archive pas encore téléchargée (réseau) : réessayer'); return; }
-    const fichier = new File([await versBlob(donnees)], x.f, { type: typeArchive(x.f) });
-    let partageable = false;
-    try { partageable = tactile && !!navigator.canShare?.({ files: [fichier] }); } catch {}
+    if (donnees === undefined) { annoncer('Fichier pas encore téléchargé (réseau) : réessayer'); return; }
+    const fichier = await fichierBinaire(x, donnees);
     const r = await popup({
-      message: `🗜 ${x.f} · ${enKo(x.o)}. Archive : à télécharger ou partager (son contenu n'est pas inclus dans Copier).`,
+      message: `${iconeDe(x)} ${x.f} · ${enKo(x.o)}${x.c ? ' · chiffré 🔐' : ''}. Pour le donner à Claude : Partager, ou Télécharger puis le joindre (son contenu n'est pas inclus dans Copier).`,
       boutons: [
         { texte: 'Supprimer', classe: 'danger', valeur: 'supprimer' },
-        ...(partageable ? [{ texte: 'Partager', valeur: 'partager' }] : []),
+        ...(partageable(fichier) ? [{ texte: 'Partager', valeur: 'partager', faire: () => navigator.share({ files: [fichier] }).catch(() => {}) }] : []),
+        ...(ouvrable(x) ? [{ texte: 'Ouvrir', valeur: 'ouvrir', faire: () => {
+          const url = URL.createObjectURL(fichier);
+          if (!window.open(url, '_blank')) enregistrerFichier(fichier);
+          setTimeout(() => URL.revokeObjectURL(url), 600000);
+        } }] : []),
         { texte: 'Fermer', classe: 'annuler', valeur: null },
-        { texte: 'Télécharger', classe: 'principal', valeur: 'telecharger' },
+        { texte: 'Télécharger', classe: 'principal', valeur: 'telecharger', faire: () => enregistrerFichier(fichier) },
       ],
     });
-    if (r.valeur === 'telecharger') enregistrerFichier(fichier);
-    else if (r.valeur === 'partager') navigator.share({ files: [fichier] }).catch(() => {});
-    else if (r.valeur === 'supprimer') supprimerPiecesDiffere(o, [x.id], 'Archive supprimée');
+    if (r.valeur === 'supprimer') supprimerPiecesDiffere(o, [x.id], 'Fichier supprimé');
+  }
+
+  function expliquerVerrou() {
+    popup({
+      message: 'Pièce chiffrée avec une clé que cet appareil ne connaît pas. Ouvrez ici le lien secret complet (⚙ Réglages › Copier le lien, sur un appareil qui l\'affiche) : la clé est la partie après le point.',
+      boutons: [{ texte: 'OK', classe: 'principal', valeur: null }],
+    });
   }
 
   // ---- Ajouter : bouton 📎, collage, glisser-déposer ----
   // Image à réduire et afficher en vignette (le SVG, lui, est du texte)
   const estImage = f => f.type.startsWith('image/') && f.type !== 'image/svg+xml';
 
-  // Images, fichiers texte et archives, chacun rangé selon son type
+  // Tout type de fichier : image (vignette), texte (inclus dans Copier) ou autre (binaire)
   async function ajouterPieces(fichiers) {
-    const o = actif, refuses = [], images = fichiers.filter(estImage);
+    const o = actif, illisibles = [], images = fichiers.filter(estImage);
     if (images.length) ajouterImages(images);
     for (const fichier of fichiers.filter(f => !estImage(f))) {
-      const nom = (fichier.name || 'fichier.txt').slice(-200);
+      const nom = (fichier.name || 'fichier').slice(-200);
       if (pieces(o).filter(x => x.f).length >= MAX_FICHIERS) { annoncer(`${MAX_FICHIERS} fichiers au plus par onglet`); break; }
-      if (!await (ARCHIVE.test(nom) ? ajouterArchive : ajouterTexte)(o, fichier, nom)) refuses.push(nom);
+      if (fichier.size > MAX_OCTETS_PIECE) { annoncer(`« ${nom} » : ${enKo(MAX_OCTETS_PIECE)} au plus par fichier`); continue; }
+      if (!await ajouterTexte(o, fichier, nom) && !await ajouterBinaire(o, fichier, nom)) illisibles.push(nom);
     }
     if (o === actif) afficherPieces();
-    if (refuses.length) annoncer(`${refuses.length > 1 ? 'Fichiers refusés' : 'Fichier refusé'} : ${refuses.join(', ')} (acceptés : images, fichiers texte — code, JSON, HTML, CSV… — et archives zip, 7z, rar, tar, gz)`);
+    if (illisibles.length) annoncer(`Fichier illisible : ${illisibles.join(', ')}`);
   }
 
   // 📎 : galerie, appareil photo ou fichiers (sur téléphone, les captures d'écran ne passent pas
@@ -2392,24 +2523,34 @@
   boutonCopier.onclick = async () => {
     if (suite) return copierImageSuivante();
     const o = actif, nettoye = nettoyer(note.value), retires = nettoye.retires, images = imagesPretes(o);
-    const { texte, fichiers, manquants, archives } = texteAvecFichiers(o, nettoye.texte);
-    const attendues = [...o.distantes, ...o.locales].filter(x => !x.f).length;
-    const avecFichiers = fichiers ? ` · ${fichiers} fichier${fichiers > 1 ? 's' : ''} inclus` : '';
-    const sansFichiers = (manquants ? ` · ${manquants} fichier${manquants > 1 ? 's' : ''} pas encore téléchargé${manquants > 1 ? 's' : ''} (non copié${manquants > 1 ? 's' : ''})` : '')
-      + (archives ? ` · ${archives > 1 ? `${archives} archives non copiées` : 'archive non copiée'} (Partager ou Télécharger)` : '');
-    if (!images.length) {
+    const { texte, fichiers, manquants, binaires, verrouillees } = texteAvecFichiers(o, nettoye.texte);
+    const attendues = pieces(o).filter(x => !x.f && !x.verrou && !o.masquees.has(x.id)).length;
+    const s = n => n > 1 ? 's' : '';
+    const avecFichiers = fichiers ? ` · ${fichiers} fichier${s(fichiers)} inclus` : '';
+    const sansFichiers = (manquants ? ` · ${manquants} fichier${s(manquants)} pas encore téléchargé${s(manquants)} (non copié${s(manquants)})` : '')
+      + (binaires ? ` · ${binaires} fichier${s(binaires)} non copié${s(binaires)} (PDF, archive… : Partager ou Télécharger)` : '')
+      + (verrouillees ? ` · ${verrouillees} pièce${s(verrouillees)} chiffrée${s(verrouillees)} illisible${s(verrouillees)} ici (clé absente)` : '');
+    // Sur téléphone, « Partager tout » envoie aussi les fichiers prêts que le téléphone sait partager (PDF…)
+    const joints = tactile && peutPartagerFichiers
+      ? binairesDeOnglet(o).filter(x => contenus.has(x.id) && partageable(new File([''], x.f, { type: typeDe(x.f) }))) : [];
+    if (!images.length && !joints.length) {
       await copier(texte);
       annoncer(attendues ? `Images pas encore téléchargées : texte copié seul${avecFichiers}${sansFichiers}`
         : texte ? `Copié ✓${avecFichiers}${retires ? ` · ${retires} partie${retires > 1 ? 's' : ''} vide${retires > 1 ? 's' : ''} ignorée${retires > 1 ? 's' : ''}` : ''}${sansFichiers}` : 'Note vide');
       return;
     }
     if (tactile && peutPartagerFichiers) {
-      const fichiers = fichiersDe(images);
+      const prets = Promise.all([fichiersDe(images), Promise.all(joints.map(x => fichierBinaire(x, contenus.get(x.id))))]).then(([a, b]) => [...a, ...b]);
+      const quoi = [images.length && `${images.length} image${s(images.length)}`, joints.length && `${joints.length} fichier${s(joints.length)}`, texte && 'du texte']
+        .filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1');
       const r = await popup({
-        message: `${images.length > 1 ? `${images.length} images` : '1 image'}${texte ? ' et du texte' : ''}. Partager tout envoie le tout d'un coup vers l'appli Claude (pas Claude Code) ; Une par une copie en plusieurs fois et marche partout.`,
-        boutons: [{ texte: 'Une par une', valeur: 'suite' }, { texte: 'Annuler', classe: 'annuler', valeur: null }, { texte: 'Partager tout', classe: 'principal', valeur: 'partage' }],
+        message: `${quoi[0].toUpperCase() + quoi.slice(1)}. Partager tout envoie le tout d'un coup vers l'appli Claude (pas Claude Code) ; `
+          + (images.length ? 'Une par une copie en plusieurs fois et marche partout.' : 'Copier le texte copie seulement le texte.'),
+        boutons: [images.length ? { texte: 'Une par une', valeur: 'suite' } : { texte: 'Copier le texte', valeur: 'texte' },
+          { texte: 'Annuler', classe: 'annuler', valeur: null }, { texte: 'Partager tout', classe: 'principal', valeur: 'partage' }],
       });
-      if (r.valeur === 'partage') { partager(texte, await fichiers); return; }
+      if (r.valeur === 'partage') { partager(texte, await prets); return; }
+      if (r.valeur === 'texte') { await copier(texte); annoncer(texte ? `Copié ✓${avecFichiers}${sansFichiers}` : 'Note vide'); return; }
       if (r.valeur !== 'suite') return;
     }
     suite = { images, i: 0 };
@@ -2524,19 +2665,57 @@
     enregistrerOrdre(ORDRE_DEFAUT.slice());
   }
 
+  // Place occupée dans Firebase par les onglets de cette page (estimation : notes, noms, pièces jointes)
+  function placeOccupee() {
+    let n = 0;
+    onglets.forEach(o => {
+      n += o.texte.length + o.nom.length;
+      pieces(o).forEach(x => {
+        n += x.verrou ? x.n * TAILLE_MORCEAU * 0.6 : x.f ? (x.b || x.c ? Math.ceil(x.o * 4 / 3) : x.o) : (x.o || 100000);
+      });
+    });
+    return Math.round(n);
+  }
+
+  const lienAvecCopie = message => popup({
+    message, valeurChamp: lienSecret(),
+    boutons: [{ texte: 'Fermer', classe: 'annuler', valeur: null }, { texte: 'Copier le lien', classe: 'principal', valeur: 'lien' }],
+  }).then(async r => { if (r.valeur === 'lien') { await copier(lienSecret()); annoncer('Lien copié ✓'); } });
+
+  async function reglerChiffrement() {
+    if (clef) {
+      return lienAvecCopie('Chiffrement activé 🔐 : les pièces jointes ajoutées (contenu, nom, vignette) sont chiffrées avec la clé de ce lien, la partie après le point, que Google ne voit jamais. '
+        + 'Ouvrez ce lien complet sur chacun de vos appareils : sans lui, ils affichent 🔒. Gardez-le : si toutes ses copies sont perdues, les pièces chiffrées le sont aussi. Le texte des notes et les noms d\'onglets ne sont pas chiffrés.');
+    }
+    const ok = await popup({
+      message: 'Activer le chiffrement des pièces jointes ? Une clé est ajoutée au lien secret ; elle ne quitte jamais vos appareils (Google ne la voit pas). '
+        + 'Les pièces ajoutées ensuite seront chiffrées ; celles déjà envoyées restent en clair. Faites-le sur un seul appareil, puis ouvrez le nouveau lien sur les autres.',
+      boutons: [{ texte: 'Annuler', classe: 'annuler', valeur: false }, { texte: 'Activer', classe: 'principal', valeur: true }],
+    });
+    if (!ok.valeur) return;
+    const k = nouvelleClef();
+    try { empreinteActuelle = await preparerClef(k); } catch { annoncer('Chiffrement impossible sur ce navigateur'); return; }
+    retenirClef(k);
+    history.replaceState(null, '', lienSecret());
+    lienAvecCopie('Chiffrement activé 🔐. Voici le nouveau lien secret : ouvrez-le sur vos autres appareils (sans lui, ils afficheront les pièces chiffrées comme 🔒) et gardez-en une copie.');
+  }
+
   document.getElementById('reglages').onclick = async () => {
     const r = await popup({
-      message: `Note ${window.VERSION_NOTE}${ESPACE ? ' (page de test)' : ''} — Lien secret de ce bloc-notes, à ouvrir sur vos autres appareils. Toute personne qui l'a peut lire et modifier les notes.`,
-      valeurChamp: lienSecret(cle),
+      message: `Note ${window.VERSION_NOTE}${ESPACE ? ' (page de test)' : ''} — Lien secret de ce bloc-notes, à ouvrir sur vos autres appareils. Toute personne qui l'a peut lire et modifier les notes. `
+        + `Place occupée${ESPACE ? ' (page de test)' : ''} : ≈ ${enKo(placeOccupee())} (1 Go gratuit pour toute la base). Pièces jointes ${clef ? 'chiffrées 🔐' : 'non chiffrées'}.`,
+      valeurChamp: lienSecret(),
       boutons: [
         { texte: `Thème : ${{ auto: 'auto', clair: 'clair', sombre: 'sombre' }[themeActuel()]}`, valeur: 'theme' },
+        { texte: clef ? 'Chiffrement 🔐' : 'Activer le chiffrement', valeur: 'chiffrement' },
         { texte: 'Supprimer images et fichiers', classe: 'danger', valeur: 'images' },
         { texte: 'Tout effacer', classe: 'danger', valeur: 'tout' },
         { texte: 'Fermer', classe: 'annuler', valeur: false },
         { texte: 'Copier le lien', classe: 'principal', valeur: 'lien' },
       ],
     });
-    if (r.valeur === 'lien') { await copier(lienSecret(cle)); annoncer('Lien copié ✓'); return; }
+    if (r.valeur === 'lien') { await copier(lienSecret()); annoncer('Lien copié ✓'); return; }
+    if (r.valeur === 'chiffrement') return reglerChiffrement();
     if (r.valeur === 'theme') {
       const t = await popup({
         message: 'Thème de l\'affichage (sur cet appareil)',
@@ -2560,7 +2739,7 @@
     if (!ok.valeur) return;
     try {
       await (tout ? toutEffacer() : viderPieces());
-      annoncer(tout ? 'Base vidée' : 'Images supprimées');
+      annoncer(tout ? 'Base vidée' : 'Images et fichiers supprimés');
     } catch {
       annoncer('Échec : réseau, ou règles Firebase pas encore mises à jour');
     }
