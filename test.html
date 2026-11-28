@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.1 (test)</title>
+<title>Note v1.2 (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.1';
+  window.VERSION_NOTE = 'v1.2';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -154,6 +154,8 @@
   #zone .cm-content ::selection, #zone .cm-content::selection { background: rgba(37, 99, 201, .3); }
 
   /* Vignettes des images de l'onglet */
+  #verrou { flex: 1; padding: 24px 16px; color: var(--texte); opacity: .8; line-height: 1.5; }
+  #verrou[hidden] { display: none; }
   #pieces {
     display: flex; gap: 8px; padding: 8px 16px; overflow-x: auto; border-top: 1px solid var(--bord);
   }
@@ -279,6 +281,8 @@
   <span id="etat" title="Synchronisation"></span>
 </div>
 <div id="zone"></div>
+<div id="verrou" hidden>🔒 Note chiffrée avec une clé absente de cet appareil. Ouvrez ici le lien secret complet
+  (⚙ Réglages › Copier le lien, sur un appareil qui lit cette note) : la clé est la partie après le point.</div>
 <div id="pieces" hidden></div>
 <nav>
   <div class="fmt">
@@ -514,7 +518,10 @@
     }
   }
 
+  let noteVerrouillee = false; // note chiffrée avec une clé absente : lecture seule, rien n'est envoyé
   const extensions = () => [
+    EditorView.editable.of(!noteVerrouillee),
+    EditorState.readOnly.of(noteVerrouillee),
     plis,
     historique(),
     EditorView.lineWrapping,
@@ -559,8 +566,10 @@
     focus() { vue.focus(); },
   };
   // Nouveau texte (changement d'onglet) : nouvel historique d'annulation
-  function chargerTexte(texte) {
+  function chargerTexte(texte, verrou = false) {
+    noteVerrouillee = verrou;
     vue.setState(EditorState.create({ doc: texte, extensions: extensions() }));
+    document.getElementById('verrou').hidden = !verrou;
     texteVue = null;
   }
   // Accès pour les tests automatiques
@@ -697,7 +706,9 @@
     for (const k of clesConnuesTexte) { const e = await preparerClef(k); if (k === clef) empreinteActuelle = e; }
   } catch { empreinteActuelle = ''; } // navigateur sans WebCrypto (page non sécurisée) : pas de chiffrement
   // Base64 rapide pour de gros volumes (le navigateur fait le travail)
-  const en64 = octets => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = ko; r.readAsDataURL(new Blob([octets])); });
+  // (petits volumes : conversion directe, plus rapide)
+  const en64 = octets => octets.length < 65536 ? Promise.resolve(btoa(Array.from(octets, x => String.fromCharCode(x)).join('')))
+    : new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = ko; r.readAsDataURL(new Blob([octets])); });
   const de64 = async t => new Uint8Array(await (await fetch('data:application/octet-stream;base64,' + t)).arrayBuffer());
   const joindre = (...parties) => { const r = new Uint8Array(parties.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parties) { r.set(p, i); i += p.length; } return r; };
   async function chiffrer(octets) {
@@ -726,6 +737,18 @@
   const chiffrerContenu = async (contenu, estTexte) => chiffrer(await contenuVersOctets(contenu, estTexte));
   const dechiffrerContenu = async (texte, empreinte) => octetsVersContenu(await dechiffrer(texte, empreinte));
   const chiffrerDescription = async d => chiffrer(new TextEncoder().encode(JSON.stringify(d)));
+  // Notes et noms d'onglets : « 🔐:<empreinte>:<base64> » sur le serveur (texte vide : laissé vide)
+  const PREFIXE_CHIFFRE = /^🔐:([0-9a-f]{12}):/;
+  const versServeur = async texte => texte && empreinteActuelle ? `🔐:${empreinteActuelle}:${await chiffrer(new TextEncoder().encode(texte))}` : texte;
+  // Valeur du serveur remise en clair ; null si elle est chiffrée avec une clé absente de cet appareil
+  async function depuisServeur(valeur) {
+    const v = typeof valeur === 'string' ? valeur : '';
+    const m = PREFIXE_CHIFFRE.exec(v);
+    if (!m) return v;
+    try { return new TextDecoder().decode(await dechiffrer(v.slice(m[0].length), m[1])); } catch { return null; }
+  }
+  // Valeur à rechiffrer : non vide, en clair, alors que cet appareil a une clé
+  const aRechiffrer = valeur => !!empreinteActuelle && typeof valeur === 'string' && valeur !== '' && !PREFIXE_CHIFFRE.test(valeur);
   const dechiffrerDescription = async (texte, empreinte) => JSON.parse(new TextDecoder().decode(await dechiffrer(texte, empreinte)));
   // Restes de la toute première version (sans clé)
   ['note:note', 'note:note2', 'note:note3'].forEach(stock.effacer);
@@ -803,7 +826,24 @@
       minuteur: null,
     };
   });
-  const aEnvoyer = o => o.texte !== o.depart;
+  const aEnvoyer = o => !o.verrou && (o.texte !== o.depart || (!!o.aChiffrer && !!o.texte));
+
+  // Note chiffrée avec une clé absente de cet appareil : affichée verrouillée, jamais envoyée
+  function verrouillerNote(o, verrou) {
+    if (!!o.verrou === verrou) return;
+    o.verrou = verrou;
+    if (o === actif) chargerTexte(verrou ? '' : o.texte, verrou);
+    majTitres();
+  }
+  // Valeur reçue du serveur (lecture, envoi refusé) : déchiffrée, puis fusionnée
+  async function recevoirDuServeur(o, valeur, etag) {
+    const clair = await depuisServeur(valeur);
+    if (clair === null) { verrouillerNote(o, true); return; }
+    verrouillerNote(o, false);
+    o.aChiffrer = aRechiffrer(valeur);
+    recevoir(o, clair, etag);
+    if (aEnvoyer(o)) planifier(o);
+  }
 
   // Point d'état : rouge si la dernière lecture a échoué ou si un envoi est en échec
   let lectureEnEchec = false;
@@ -824,13 +864,21 @@
   let actif = parNom[stock.lire(ESPACE + 'onglet-n')] || onglets[+stock.lire(ESPACE + 'onglet')] || parNom[ordre[0]];
   if (!ordre.includes(actif.numero)) actif = parNom[ordre[0]];
 
+  // Version chiffrée du texte, préparée à chaque modification pour l'envoi de dernière minute
+  function preparerChiffre(o) {
+    const texte = o.texte;
+    if (!empreinteActuelle || !texte || o.chiffre?.texte === texte) return;
+    versServeur(texte).then(valeur => { if (o.texte === texte) o.chiffre = { texte, valeur }; }).catch(() => {});
+  }
+
   function definir(o, { texte = o.texte, depart = o.depart }) {
     const ancien = o.texte;
     o.texte = texte;
+    if (texte !== ancien) preparerChiffre(o);
     o.depart = depart;
     stock.ecrire(o.cache, texte);
     stock.ecrire(o.cache + ':depart', depart);
-    if (o === actif && note.value !== texte) afficher(ancien, texte);
+    if (o === actif && !o.verrou && note.value !== texte) afficher(ancien, texte);
     if (!o.nom && texte !== ancien && ordre.includes(o.numero)) majTitres();
   }
 
@@ -887,7 +935,7 @@
       majEtat();
     }
     // Réponse périmée si un envoi a eu lieu entre-temps
-    if (o.envois === envois && o.enCours === null) recevoir(o, data, r.headers.get('ETag'));
+    if (o.envois === envois && o.enCours === null) await recevoirDuServeur(o, data, r.headers.get('ETag'));
   }
 
   // Envoi conditionnel : refusé (412) si le serveur a changé depuis « depart »
@@ -904,7 +952,8 @@
         o.attenteDepuis = 0;
         let r;
         try {
-          r = await fetch(o.url, { method: 'PUT', headers: entetesEnvoi(o), body: JSON.stringify(texte) });
+          const valeur = await versServeur(texte);
+          r = await fetch(o.url, { method: 'PUT', headers: entetesEnvoi(o), body: JSON.stringify(valeur) });
         } finally {
           o.enCours = null;
           o.envois++;
@@ -912,9 +961,10 @@
         if (r.status === 412) {
           // Quelqu'un a écrit entre-temps : fusionner avec sa version, puis renvoyer
           o.etag = null;
-          recevoir(o, await r.json(), r.headers.get('ETag'));
+          await recevoirDuServeur(o, await r.json(), r.headers.get('ETag'));
         } else if (r.ok) {
           o.etag = r.headers.get('ETag');
+          if (texte) o.aChiffrer = false;
           definir(o, { depart: texte });
           oublierPeutEtre(o);
         } else {
@@ -952,7 +1002,11 @@
   function envoyerAvantFermeture() {
     onglets.forEach(o => {
       if (!aEnvoyer(o) || o.occupe || !o.etag) return; // seulement en envoi conditionnel
-      const texte = o.texte, corps = JSON.stringify(texte);
+      const texte = o.texte;
+      // la page qui se ferme n'attend pas un chiffrement : version chiffrée préparée d'avance
+      const valeur = !empreinteActuelle || !texte ? texte : o.chiffre?.texte === texte ? o.chiffre.valeur : null;
+      if (valeur === null) return; // pas encore prête : le texte partira à la réouverture
+      const corps = JSON.stringify(valeur);
       if (corps.length > 30000) return; // fetch keepalive est limité à 64 Ko : le texte partira à la réouverture
       o.peutEtre = texte;
       stock.ecrire(o.cache + ':envoye', texte);
@@ -1036,6 +1090,7 @@
   let edition = false, glisse = null, aGlisse = false;
 
   function titreAuto(o) {
+    if (o.verrou) return '🔒';
     for (const l of o.texte.split('\n', 40)) {
       if (CLOTURE.test(l) || BALISE_OUVRE.test(l) || BALISE_FERME.test(l)) continue;
       const t = l.replace(/^#+\s*/, '').replace(LISTE, '').replace(/[*_`]/g, '').trim();
@@ -1257,6 +1312,7 @@
     const ids = [...o.distantes, ...o.locales].map(x => x.id);
     definir(o, { texte: '', depart: '' });
     definirNom(o, '', false);
+    verrouillerNote(o, false);
     const effacer = url => fetch(url, { method: 'PUT', body: 'null' }).catch(() => {});
     // Les lectures de cet onglet attendent la fin de l'effacement (pas d'ancien contenu relu entre-temps)
     const vidage = o.vidage = Promise.all([effacer(o.url), effacer(o.urlNom), ids.length ? supprimerPieces(o, ids).catch(() => {}) : effacer(o.urlIndex)]);
@@ -1314,8 +1370,9 @@
         try {
           const r = await fetch(`${o.urlNom}?t=${Date.now()}`, { cache: 'no-store' });
           if (r.ok) {
-            const nom = await r.json();
-            if (!o.nomAEnvoyer) definirNom(o, typeof nom === 'string' ? nom : '', false);
+            const valeur = await r.json(), nom = await depuisServeur(valeur);
+            // nom chiffré avec une clé absente : 🔒 ; nom en clair alors qu'on a une clé : renvoyé chiffré
+            if (!o.nomAEnvoyer) definirNom(o, nom === null ? '🔒' : nom, aRechiffrer(valeur));
           }
           if (o !== actif && !o.occupe && ordre.includes(o.numero)) await lire(o);
         } catch {}
@@ -1326,7 +1383,7 @@
   async function envoyerNom(o) {
     const nom = o.nom;
     try {
-      const r = await fetch(o.urlNom, { method: 'PUT', body: JSON.stringify(nom) });
+      const r = await fetch(o.urlNom, { method: 'PUT', body: JSON.stringify(await versServeur(nom)) });
       if (r.ok && o.nom === nom) definirNom(o, nom, false);
     } catch {}
   }
@@ -1337,7 +1394,7 @@
   function choisir(o) {
     if (typeof finirSuite === 'function' && suite) finirSuite();
     actif = o;
-    chargerTexte(o.texte);
+    chargerTexte(o.verrou ? '' : o.texte, !!o.verrou);
     afficherPieces();
     stock.ecrire(ESPACE + 'onglet-n', o.numero);
     afficherOnglets();
@@ -1345,6 +1402,7 @@
   }
 
   surSaisie.push(() => {
+    if (actif.verrou) return;
     definir(actif, { texte: note.value });
     planifier(actif);
     majTitres();
@@ -1366,6 +1424,7 @@
 
   // Remplace [debut, fin) : une modification annulable (Ctrl+Z), curseur placé après le texte inséré
   function remplacer(debut, fin, texte, evenement = 'input') {
+    if (noteVerrouillee) return;
     interne = true;
     vue.dispatch({
       changes: { from: debut, to: fin, insert: texte },
@@ -2151,7 +2210,7 @@
     if (contenu === undefined) { annoncer('Fichier pas encore téléchargé (réseau)'); return; }
     const lignes = contenu.replace(/\r?\n$/, '').split('\n').length;
     // une note fait au plus 1 million de caractères (règles Firebase) : au-delà, pas d'insertion
-    const inserable = note.value.length + contenu.length + 100 < MAX_CARACTERES_NOTE;
+    const inserable = !actif.verrou && note.value.length + contenu.length + 100 < MAX_CARACTERES_NOTE * (empreinteActuelle ? 0.7 : 1);
     let partageable = false;
     try { partageable = tactile && !!navigator.canShare?.({ files: [fichierDe(x, contenu)] }); } catch {}
     const r = await popup({
@@ -2659,6 +2718,7 @@
       oublierPeutEtre(o);
       definir(o, { texte: '', depart: '' });
       definirNom(o, '', false);
+      verrouillerNote(o, false);
     });
     operationsOrdre = [];
     etagOrdre = null;
@@ -2684,12 +2744,13 @@
 
   async function reglerChiffrement() {
     if (clef) {
-      return lienAvecCopie('Chiffrement activé 🔐 : les pièces jointes ajoutées (contenu, nom, vignette) sont chiffrées avec la clé de ce lien, la partie après le point, que Google ne voit jamais. '
-        + 'Ouvrez ce lien complet sur chacun de vos appareils : sans lui, ils affichent 🔒. Gardez-le : si toutes ses copies sont perdues, les pièces chiffrées le sont aussi. Le texte des notes et les noms d\'onglets ne sont pas chiffrés.');
+      return lienAvecCopie('Chiffrement activé 🔐 : notes, noms d\'onglets et pièces jointes (contenu, nom, vignette) sont chiffrés avec la clé de ce lien, la partie après le point, que Google ne voit jamais. '
+        + 'Ouvrez ce lien complet sur chacun de vos appareils : sans lui, ils affichent 🔒. Gardez-le : si toutes ses copies sont perdues, ce qui est chiffré l\'est aussi. Seul l\'ordre des onglets reste en clair.');
     }
     const ok = await popup({
-      message: 'Activer le chiffrement des pièces jointes ? Une clé est ajoutée au lien secret ; elle ne quitte jamais vos appareils (Google ne la voit pas). '
-        + 'Les pièces ajoutées ensuite seront chiffrées ; celles déjà envoyées restent en clair. Faites-le sur un seul appareil, puis ouvrez le nouveau lien sur les autres.',
+      message: 'Activer le chiffrement ? Une clé est ajoutée au lien secret ; elle ne quitte jamais vos appareils (Google ne la voit pas). '
+        + 'Les notes et les noms d\'onglets sont rechiffrés aussitôt, les pièces jointes ajoutées ensuite le seront (celles déjà envoyées restent en clair). '
+        + 'Faites-le sur un seul appareil, puis ouvrez le nouveau lien sur les autres : sans lui, ils afficheront 🔒.',
       boutons: [{ texte: 'Annuler', classe: 'annuler', valeur: false }, { texte: 'Activer', classe: 'principal', valeur: true }],
     });
     if (!ok.valeur) return;
@@ -2697,13 +2758,21 @@
     try { empreinteActuelle = await preparerClef(k); } catch { annoncer('Chiffrement impossible sur ce navigateur'); return; }
     retenirClef(k);
     history.replaceState(null, '', lienSecret());
+    // notes et noms déjà envoyés : renvoyés chiffrés
+    onglets.forEach(o => {
+      if (o.verrou) return;
+      if (o.texte) o.aChiffrer = true;
+      if (o.nom) definirNom(o, o.nom, true);
+      if (aEnvoyer(o)) envoyer(o);
+    });
+    lireNoms();
     lienAvecCopie('Chiffrement activé 🔐. Voici le nouveau lien secret : ouvrez-le sur vos autres appareils (sans lui, ils afficheront les pièces chiffrées comme 🔒) et gardez-en une copie.');
   }
 
   document.getElementById('reglages').onclick = async () => {
     const r = await popup({
       message: `Note ${window.VERSION_NOTE}${ESPACE ? ' (page de test)' : ''} — Lien secret de ce bloc-notes, à ouvrir sur vos autres appareils. Toute personne qui l'a peut lire et modifier les notes. `
-        + `Place occupée${ESPACE ? ' (page de test)' : ''} : ≈ ${enKo(placeOccupee())} (1 Go gratuit pour toute la base). Pièces jointes ${clef ? 'chiffrées 🔐' : 'non chiffrées'}.`,
+        + `Place occupée${ESPACE ? ' (page de test)' : ''} : ≈ ${enKo(placeOccupee())} (1 Go gratuit pour toute la base). ${clef ? 'Chiffré 🔐' : 'Non chiffré'}.`,
       valeurChamp: lienSecret(),
       boutons: [
         { texte: `Thème : ${{ auto: 'auto', clair: 'clair', sombre: 'sombre' }[themeActuel()]}`, valeur: 'theme' },

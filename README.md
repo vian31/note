@@ -119,17 +119,20 @@ les règles Firebase interdisent de lister la base.
   des pièces jointes `i1…`, ordre des onglets `ordre` ; contenus des pièces jointes
   `images/<clé>/<id>/<morceau>`. Sur un bloc-notes entier, seule la
   suppression est autorisée.
-- **Page de test (v1.1)** :
+- **Page de test (v1.2)** :
   - **Tout type de fichier** (25 Mo au plus) : en plus des images et des fichiers texte, PDF,
     archives, documents, tableurs, audio, vidéo… Icône selon le type (📕 🗜 📝 📊 📽 🎵 🎬 📦).
     Toucher la carte : **Ouvrir** (PDF, audio, vidéo), Télécharger, Partager (si le téléphone
     l'accepte : sur Android, pas les zip ni les documents Office), Supprimer. Non inclus dans
     Copier ; sur téléphone, **Partager tout** envoie aussi les PDF (téléchargés d'avance).
-  - **Chiffrement des pièces jointes** (AES-GCM 256 bits) : contenu, nom et vignette chiffrés avec
-    une clé ajoutée au lien secret (`#clé.cléDeChiffrement`), jamais envoyée au serveur. ⚙ Réglages
-    › Activer le chiffrement (sur un seul appareil), puis ouvrir le nouveau lien sur les autres ;
-    sans la clé, un appareil affiche 🔒. Un nouveau bloc-notes est chiffré d'emblée. Le texte des
-    notes et les noms d'onglets restent en clair.
+  - **Chiffrement** (AES-GCM 256 bits) des notes, des noms d'onglets et des pièces jointes (contenu,
+    nom, vignette) avec une clé ajoutée au lien secret (`#clé.cléDeChiffrement`), jamais envoyée au
+    serveur. ⚙ Réglages › Activer le chiffrement (sur un seul appareil : notes et noms existants
+    rechiffrés aussitôt), puis ouvrir le nouveau lien sur les autres ; sans la clé, un appareil
+    affiche 🔒 (note en lecture seule, rien n'est envoyé). Un nouveau bloc-notes est chiffré
+    d'emblée. Seul l'ordre des onglets reste en clair. Une note chiffrée tient en ~700 000
+    caractères (limite Firebase : 1 million une fois chiffrée). **Règles Firebase à republier**
+    (noms d'onglets chiffrés : 200 caractères au lieu de 20).
   - ⚙ Réglages affiche la place occupée (estimation).
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.

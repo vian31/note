@@ -1,4 +1,4 @@
-const CACHE = 'note-v1.1';
+const CACHE = 'note-v1.2';
 const FICHIERS = ['./', 'index.html', 'config.js', 'lib/codemirror-2.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
