@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.0** (dans le titre de la page et en tête de ⚙ Réglages : vérifier que chaque appareil a la même ;
+**Version actuelle : v1.2** (dans le titre de la page et en tête de ⚙ Réglages : vérifier que chaque appareil a la même ;
 sinon, fermer et rouvrir l'appli, ou Ctrl+F5 sur PC).
 
 GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par une
@@ -55,11 +55,13 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
     carte 📄 ; leur contenu est **inclus dans Copier**, après la note, dans
     `<document nom="…">…</document>`. Toucher la carte : Télécharger, Partager (téléphone), Copier le
     contenu, Insérer dans la note (si la note reste sous 1 million de caractères), Supprimer.
-  - **Archives** (`.zip`, `.7z`, `.rar`, `.tar`, `.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, 25 Mo au plus) :
-    carte 🗜 avec la progression de l'envoi ; téléchargées seulement quand on les ouvre sur les autres
-    appareils ; Télécharger, Partager, Supprimer. Non incluses dans Copier (le message le signale).
-    Pour un gros fichier, Partager ou Télécharger évite les collages coupés par le presse-papiers.
-  - PDF et autres fichiers binaires refusés.
+  - **Tout autre fichier** (PDF, archives, documents, tableurs, audio, vidéo…, 25 Mo au plus) :
+    icône selon le type (📕 🗜 📝 📊 📽 🎵 🎬 📦), progression de l'envoi ; téléchargés seulement quand
+    on les ouvre sur les autres appareils (sauf les PDF). Toucher la carte : **Ouvrir** (PDF, audio,
+    vidéo), Télécharger, Partager (si le téléphone l'accepte : sur Android, pas les zip ni les
+    documents Office), Supprimer. Non inclus dans Copier (le message le signale) ; sur téléphone,
+    **Partager tout** envoie aussi les PDF. Pour un gros fichier, Partager ou Télécharger évite les
+    collages coupés par le presse-papiers.
 - **Copier** : texte nettoyé (sans éléments de liste vides ni espaces en fin de ligne ; le code est
   laissé tel quel). Avec des images, en plusieurs fois, car Claude ne prend qu'un contenu à la fois
   dans le presse-papiers : le texte, puis le bouton devient `🖼 1/2`, `🖼 2/2`… et chaque appui
@@ -70,7 +72,15 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
   un **double appui** efface tout de suite ; dans les deux cas, **Annuler** (5 s) rend tout.
 - **Croix** sur chaque vignette ou carte : supprime l'image ou le fichier tout de suite (Annuler pendant 5 s).
 - **Fenêtres** : Annuler en rouge juste avant OK (bleu).
-- **Réglages ⚙** : thème (auto, clair, sombre), lien secret, **Supprimer images et fichiers**
+- **Chiffrement** (AES-GCM 256 bits) des notes, des noms d'onglets et des pièces jointes (contenu,
+  nom, vignette) avec une clé ajoutée au lien secret (`#clé.cléDeChiffrement`), jamais envoyée au
+  serveur. ⚙ Réglages › **Activer le chiffrement**, sur un seul appareil (notes et noms existants
+  rechiffrés aussitôt ; pièces jointes déjà envoyées laissées en clair), puis ouvrir le nouveau lien
+  sur les autres. Sans la clé, un appareil affiche 🔒 (note en lecture seule, rien n'est envoyé).
+  Un nouveau bloc-notes est chiffré d'emblée. Seul l'ordre des onglets reste en clair. Une note
+  chiffrée tient en ~700 000 caractères. **Gardez une copie du lien complet** : sans lui, ce qui est
+  chiffré est perdu.
+- **Réglages ⚙** : version, place occupée (estimation), thème (auto, clair, sombre), lien secret, chiffrement, **Supprimer images et fichiers**
   (tous, texte conservé), **Tout effacer** (notes, noms, images et fichiers du bloc-notes).
 
 Un texte collé n'est jamais interprété (les lignes `* `, `- `, `1.` d'un code collé restent
@@ -119,20 +129,5 @@ les règles Firebase interdisent de lister la base.
   des pièces jointes `i1…`, ordre des onglets `ordre` ; contenus des pièces jointes
   `images/<clé>/<id>/<morceau>`. Sur un bloc-notes entier, seule la
   suppression est autorisée.
-- **Page de test (v1.2)** :
-  - **Tout type de fichier** (25 Mo au plus) : en plus des images et des fichiers texte, PDF,
-    archives, documents, tableurs, audio, vidéo… Icône selon le type (📕 🗜 📝 📊 📽 🎵 🎬 📦).
-    Toucher la carte : **Ouvrir** (PDF, audio, vidéo), Télécharger, Partager (si le téléphone
-    l'accepte : sur Android, pas les zip ni les documents Office), Supprimer. Non inclus dans
-    Copier ; sur téléphone, **Partager tout** envoie aussi les PDF (téléchargés d'avance).
-  - **Chiffrement** (AES-GCM 256 bits) des notes, des noms d'onglets et des pièces jointes (contenu,
-    nom, vignette) avec une clé ajoutée au lien secret (`#clé.cléDeChiffrement`), jamais envoyée au
-    serveur. ⚙ Réglages › Activer le chiffrement (sur un seul appareil : notes et noms existants
-    rechiffrés aussitôt), puis ouvrir le nouveau lien sur les autres ; sans la clé, un appareil
-    affiche 🔒 (note en lecture seule, rien n'est envoyé). Un nouveau bloc-notes est chiffré
-    d'emblée. Seul l'ordre des onglets reste en clair. Une note chiffrée tient en ~700 000
-    caractères (limite Firebase : 1 million une fois chiffrée). **Règles Firebase à republier**
-    (noms d'onglets chiffrés : 200 caractères au lieu de 20).
-  - ⚙ Réglages affiche la place occupée (estimation).
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
