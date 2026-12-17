@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.2** (dans le titre de la page et en tête de ⚙ Réglages : vérifier que chaque appareil a la même ;
+**Version actuelle : v1.3.1** (dans le titre de la page et en tête de ⚙ Réglages : vérifier que chaque appareil a la même ;
 sinon, fermer et rouvrir l'appli, ou Ctrl+F5 sur PC).
 
 GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par une
@@ -52,8 +52,12 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
   au plus par onglet.
   - **Images** : vignettes ; toucher une vignette : agrandir, copier, supprimer.
   - **Fichiers texte** (code, `.txt`, `.json`, `.html`, `.js`, `.md`, `.csv`, `.svg`…, 25 Mo au plus) :
-    carte 📄 ; leur contenu est **inclus dans Copier**, après la note, dans
-    `<document nom="…">…</document>`. Toucher la carte : Télécharger, Partager (téléphone), Copier le
+    carte 📄 ; s'ils font moins de 10 000 caractères, leur contenu est **inclus dans Copier**, après la
+    note, dans `<document nom="…">…</document>` ; au-delà, ils voyagent en fichier (Partager, Partager
+    tout, ou Télécharger puis le joindre dans Claude), car le champ de message de Claude coupe les
+    collages vers 20 000 caractères. Compressés (gzip) dans Firebase.
+  - **Long texte collé** (10 000 caractères ou plus) : devient un fichier `code.txt`, `log.txt` ou
+    `texte.txt` au lieu d'entrer dans la note ; « Dans la note » (6 s) le remet dans la note. Toucher la carte : Télécharger, Partager (téléphone), Copier le
     contenu, Insérer dans la note (si la note reste sous 1 million de caractères), Supprimer.
   - **Tout autre fichier** (PDF, archives, documents, tableurs, audio, vidéo…, 25 Mo au plus) :
     icône selon le type (📕 🗜 📝 📊 📽 🎵 🎬 📦), progression de l'envoi ; téléchargés seulement quand
@@ -62,7 +66,7 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
     documents Office), Supprimer. Non inclus dans Copier (le message le signale) ; sur téléphone,
     **Partager tout** envoie aussi les PDF. Pour un gros fichier, Partager ou Télécharger évite les
     collages coupés par le presse-papiers.
-- **Copier** : texte nettoyé (sans éléments de liste vides ni espaces en fin de ligne ; le code est
+- **Copier** : indique les lignes et la taille copiées ; texte nettoyé (sans éléments de liste vides ni espaces en fin de ligne ; le code est
   laissé tel quel). Avec des images, en plusieurs fois, car Claude ne prend qu'un contenu à la fois
   dans le presse-papiers : le texte, puis le bouton devient `🖼 1/2`, `🖼 2/2`… et chaque appui
   copie l'image suivante. Sur téléphone, **Partager tout** envoie texte et images d'un coup vers
@@ -129,15 +133,5 @@ les règles Firebase interdisent de lister la base.
   des pièces jointes `i1…`, ordre des onglets `ordre` ; contenus des pièces jointes
   `images/<clé>/<id>/<morceau>`. Sur un bloc-notes entier, seule la
   suppression est autorisée.
-- **Page de test (v1.3.1)** :
-  - **Long texte collé → fichier `.txt`** : à partir de 10 000 caractères, un collage (Ctrl+V ou
-    Coller) devient un fichier joint (`code.txt`, `log.txt` ou `texte.txt`) au lieu d'entrer dans la
-    note ; « Dans la note » (6 s) le remet dans la note. Les fichiers texte de cette taille ne sont plus
-    inclus dans Copier : Partager (Partager tout sur téléphone) ou Télécharger puis le joindre dans
-    Claude. Raison : le presse-papiers du téléphone ou le champ de message coupent les longs collages
-    (vers 20 000 caractères), pas un fichier joint.
-  - **Compression** (gzip) des fichiers texte dans Firebase : 4 à 10 fois moins de place et de
-    transfert ; le fichier rendu reste un `.txt` ordinaire.
-  - Copier indique le nombre de lignes et la taille copiées.
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.2</title>
+<title>Note v1.3.1</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.2';
+  window.VERSION_NOTE = 'v1.3.1';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -723,7 +723,8 @@
     return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: o.subarray(0, 12) }, cleK, o.subarray(12)));
   }
   // Contenu (texte, ou data URL d'une image ou d'un fichier binaire) ↔ octets à chiffrer
-  // octet 0 : 0 = texte (UTF-8 ensuite), 1 = data URL (longueur de l'en-tête sur 2 octets, en-tête, données brutes)
+  // octet 0 : 0 = texte (UTF-8 ensuite), 1 = data URL (longueur de l'en-tête sur 2 octets, en-tête, données brutes),
+  // 2 = texte compressé (gzip)
   async function contenuVersOctets(contenu, estTexte) {
     if (estTexte) return joindre([0], new TextEncoder().encode(contenu));
     const i = contenu.indexOf(','), entete = new TextEncoder().encode(contenu.slice(0, i + 1));
@@ -731,9 +732,14 @@
   }
   async function octetsVersContenu(o) {
     if (o[0] === 0) return new TextDecoder().decode(o.subarray(1));
+    if (o[0] === 2) return decompresser(o.subarray(1)); // texte compressé (gzip)
     const n = (o[1] << 8) | o[2];
     return new TextDecoder().decode(o.subarray(3, 3 + n)) + await en64(o.subarray(3 + n));
   }
+  // Compression gzip des fichiers texte (stockage et transfert ; le fichier rendu reste un .txt ordinaire)
+  const peutCompresser = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+  const compresser = async texte => new Uint8Array(await new Response(new Blob([texte]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  const decompresser = octets => new Response(new Blob([octets]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   const chiffrerContenu = async (contenu, estTexte) => chiffrer(await contenuVersOctets(contenu, estTexte));
   const dechiffrerContenu = async (texte, empreinte) => octetsVersContenu(await dechiffrer(texte, empreinte));
   const chiffrerDescription = async d => chiffrer(new TextEncoder().encode(JSON.stringify(d)));
@@ -1745,6 +1751,7 @@
   // du code est entouré de ``` ; un long texte hors bloc demande d'abord un nom de balise
   async function insererTexte(texte) {
     texte = texte.replace(/\r\n?/g, '\n');
+    if (texte.length >= SEUIL_FICHIER) return collerEnFichier(texte);
     const lignes = note.value.split('\n'), { estCode } = blocsDeCode(lignes);
     const [i] = pointer(lignes, note.selectionStart);
     const dansCode = estCode[i], dansBalise = balisesDe(lignes, estCode).some(b => i > b.debut && i < b.fin);
@@ -1836,7 +1843,7 @@
       const base = { id: x.id, n: x.n, t: x.t, c: x.c };
       try {
         const d = await dechiffrerDescription(x.e, x.c);
-        const ouverte = { ...base, f: d.f, o: d.o, b: d.b, w: d.w, h: d.h, mini: d.mini };
+        const ouverte = { ...base, f: d.f, o: d.o, b: d.b, w: d.w, h: d.h, mini: d.mini, s: d.s, z: d.z };
         Object.keys(ouverte).forEach(k => ouverte[k] === undefined && delete ouverte[k]);
         if (descriptionValide(ouverte)) return ouverte;
       } catch {}
@@ -1924,22 +1931,38 @@
       // chiffré une seule fois, même si l'envoi est repris
       if (local.charge === undefined) {
         local.empreinte = empreinteActuelle;
-        local.charge = local.empreinte ? await chiffrerContenu(local.donnees, !!local.f && !local.b) : local.donnees;
+        const estTexte = !!local.f && !local.b;
+        // fichier texte : compressé (code, journaux : 4 à 10 fois plus petits)
+        local.z = estTexte && peutCompresser && local.donnees.length > 2000;
+        if (local.z) {
+          const gz = await compresser(local.donnees);
+          local.charge = local.empreinte ? await chiffrer(joindre([2], gz)) : await en64(gz);
+        } else {
+          local.charge = local.empreinte ? await chiffrerContenu(local.donnees, estTexte) : local.donnees;
+        }
       }
       const morceaux = decouper(local.charge, taille);
+      // pièce supprimée pendant l'envoi : ses morceaux déjà arrivés sont effacés
+      const abandonner = () => { fetch(urlPiece(local.id), { method: 'PUT', body: 'null' }).catch(() => {}); };
       for (let k = 0; k < morceaux.length; k++) {
+        if (local.supprimee) return abandonner();
         await envoyerMorceau(urlMorceau(local.id, k), morceaux[k]);
         if (morceaux.length > 3) { local.progres = Math.round((k + 1) * 100 / morceaux.length); if (o === actif) afficherPieces(); }
       }
       // la pièce n'apparaît ailleurs qu'une fois tous ses morceaux arrivés
-      const description = local.f ? { f: local.f, o: local.o, ...(local.b ? { b: 1 } : {}) }
-        : { w: local.w, h: local.h, mini: local.mini, o: local.donnees.length };
+      // s : place occupée dans Firebase ; z : contenu compressé (gzip)
+      const description = local.f ? { f: local.f, o: local.o, s: local.charge.length, ...(local.b ? { b: 1 } : {}), ...(local.z ? { z: 1 } : {}) }
+        : { w: local.w, h: local.h, mini: local.mini, o: local.donnees.length, s: local.charge.length };
       const entree = local.empreinte
         ? { id: local.id, n: morceaux.length, t: local.t, c: local.empreinte, e: await chiffrerDescription(description) }
         : { id: local.id, n: morceaux.length, t: local.t, ...description };
-      if (local.supprimee) return; // supprimée pendant l'envoi
+      if (local.supprimee) return abandonner();
       await modifierIndex(o, liste => liste.some(x => x.id === local.id) ? liste : [...liste, entree]);
       o.locales = o.locales.filter(x => x !== local);
+      if (local.supprimee) { // supprimée pendant l'ajout à l'index : retirée aussitôt
+        await modifierIndex(o, liste => liste.filter(x => x.id !== local.id)).catch(() => {});
+        abandonner();
+      }
     } catch {
       local.statut = 'erreur';
       local.taille = Math.max(20000, Math.ceil(Math.min(local.taille, (local.charge ?? local.donnees).length) / 2));
@@ -1957,6 +1980,7 @@
     contenus.set(local.id, local.donnees);
     idb.ecrire(local.id, local.donnees);
     televerser(o, local);
+    return local;
   }
 
   function reessayerEnvois() {
@@ -1980,6 +2004,7 @@
           if (morceaux.some(m => typeof m !== 'string')) throw new Error('incomplet');
           donnees = morceaux.join('');
           if (im.c) donnees = await dechiffrerContenu(donnees, im.c);
+          else if (im.z) donnees = await decompresser(await de64(donnees));
           if ((!im.f || im.b) && !donnees.startsWith('data:')) throw new Error('invalide');
           idb.ecrire(im.id, donnees);
         }
@@ -2161,6 +2186,10 @@
   // Taille : une seule limite pour tous les fichiers joints, texte ou archive (MAX_OCTETS_PIECE)
   const MAX_FICHIERS = 10; // fichiers de tout type
   const MAX_CARACTERES_NOTE = 1000000; // limite d'une note dans les règles Firebase
+  // Au-delà, un texte voyage en fichier : le presse-papiers du téléphone ou le champ de message de
+  // Claude coupent les longs collages (vers 20 000 caractères), pas un fichier joint
+  const SEUIL_FICHIER = 10000;
+  const estLongTexte = x => x.f && !x.b && x.o >= SEUIL_FICHIER;
   const BINAIRE = /\.(pdf|zip|rar|7z|gz|tgz|bz2|xz|tar|jar|apk|exe|dll|so|dylib|bin|iso|dmg|docx?|xlsx?|pptx?|odt|ods|odp|epub|mp3|mp4|m4a|wav|ogg|mov|avi|mkv|webm|woff2?|ttf|otf|eot|ico|class|pyc|o|a|wasm|sqlite|db)$/i;
 
   // Contenu texte d'un fichier, ou null s'il est binaire (octet nul) ; UTF-8, sinon Windows-1252
@@ -2180,7 +2209,8 @@
   }
 
   // Fichiers de l'onglet pour Copier : <document nom="…">contenu</document>, à la suite de la note
-  const fichiersDeOnglet = o => pieces(o).filter(x => x.f && !x.b && !o.masquees.has(x.id));
+  // fichiers texte inclus dans Copier (les longs voyagent en fichier, comme les binaires)
+  const fichiersDeOnglet = o => pieces(o).filter(x => x.f && !x.b && !estLongTexte(x) && !o.masquees.has(x.id));
   const blocFichier = (nom, contenu) => `<document nom="${nom.replace(/"/g, "'")}">\n${contenu.replace(/\r\n?/g, '\n').replace(/\s+$/, '')}\n</document>`;
   function texteAvecFichiers(o, texte) {
     const fichiers = fichiersDeOnglet(o), prets = fichiers.filter(x => contenus.has(x.id));
@@ -2189,7 +2219,8 @@
       binaires: binairesDeOnglet(o).length, verrouillees: verrouilleesDeOnglet(o).length };
   }
 
-  const fichierDe = (x, contenu) => new File([contenu], x.f, { type: /\.(json)$/i.test(x.f) ? 'application/json' : 'text/plain' });
+  const typeTexte = nom => /\.json$/i.test(nom) ? 'application/json' : 'text/plain';
+  const fichierDe = (x, contenu) => new File([contenu], x.f, { type: typeTexte(x.f) });
   const telechargerFichier = (x, contenu) => enregistrerFichier(fichierDe(x, contenu));
   function enregistrerFichier(fichier) {
     const a = document.createElement('a');
@@ -2214,7 +2245,9 @@
     let partageable = false;
     try { partageable = tactile && !!navigator.canShare?.({ files: [fichierDe(x, contenu)] }); } catch {}
     const r = await popup({
-      message: `📄 ${x.f} · ${enKo(x.o)} · ${lignes} ligne${lignes > 1 ? 's' : ''}. Son contenu est inclus dans Copier, à la suite de la note.`,
+      message: `📄 ${x.f} · ${enKo(x.o)} · ${lignes} ligne${lignes > 1 ? 's' : ''}. `
+        + (estLongTexte(x) ? 'Long texte : pour le donner à Claude, Partager ou Télécharger puis le joindre (collé, il serait coupé).'
+          : 'Son contenu est inclus dans Copier, à la suite de la note.'),
       boutons: [
         { texte: 'Supprimer', classe: 'danger', valeur: 'supprimer' },
         ...(inserable ? [{ texte: 'Insérer dans la note', valeur: 'inserer' }] : []),
@@ -2260,7 +2293,8 @@
   const iconeDe = x => !x.b ? '📄' : (FAMILLES.find(([re]) => re.test(extension(x.f))) || [, '📦'])[1];
   // Le navigateur sait afficher les PDF, l'audio et la vidéo
   const ouvrable = x => /^(application\/pdf|audio\/|video\/)/.test(typeDe(x.f));
-  const binairesDeOnglet = o => pieces(o).filter(x => x.b && !o.masquees.has(x.id));
+  // fichiers à partager ou télécharger plutôt qu'à copier : binaires et longs textes
+  const binairesDeOnglet = o => pieces(o).filter(x => (x.b || estLongTexte(x)) && !o.masquees.has(x.id));
   const verrouilleesDeOnglet = o => pieces(o).filter(x => x.verrou && !o.masquees.has(x.id));
 
   // Fichier binaire ajouté à l'onglet ; false s'il est illisible
@@ -2325,6 +2359,33 @@
     if (illisibles.length) annoncer(`Fichier illisible : ${illisibles.join(', ')}`);
   }
 
+  // Long texte collé (au moins SEUIL_FICHIER caractères) : joint en fichier .txt plutôt que dans
+  // la note ; « Dans la note » (pendant 6 s) le remet dans la note
+  function collerEnFichier(texte) {
+    const o = actif, debut = note.selectionStart, fin = note.selectionEnd;
+    if (pieces(o).filter(x => x.f).length >= MAX_FICHIERS) {
+      remplacer(debut, fin, texte, 'input.paste');
+      annoncer(`${MAX_FICHIERS} fichiers au plus par onglet : texte collé dans la note`);
+      return;
+    }
+    const type = ressembleACode(texte) ? 'code' : devinerBalise(texte) === 'log' ? 'log' : 'texte';
+    const pris = new Set(pieces(o).map(x => x.f));
+    let nom = type + '.txt';
+    for (let k = 2; pris.has(nom); k++) nom = `${type}-${k}.txt`;
+    const octets = new Blob([texte]).size, lignes = texte.split('\n').length;
+    const local = ajouterPiece(o, { f: nom, o: octets, donnees: texte });
+    afficherPieces();
+    annoncer(`Long texte (${lignes} lignes · ${enKo(octets)}) joint en fichier ${nom}`, {
+      texte: 'Dans la note', duree: 6000,
+      faire: () => {
+        supprimerPieces(o, [local.id]).catch(() => {});
+        if (o !== actif) return;
+        note.setSelectionRange(debut, fin);
+        remplacer(debut, fin, texte, 'input.paste');
+      },
+    });
+  }
+
   // 📎 : galerie, appareil photo ou fichiers (sur téléphone, les captures d'écran ne passent pas
   // par le presse-papiers)
   const choixFichiers = document.getElementById('choix-fichiers');
@@ -2347,6 +2408,7 @@
     if (duHtml.length) Promise.all(duHtml.map(versBlob)).then(ajouterImages); // copié depuis cette appli : toutes les images
     else if (fichiers.length) ajouterImages(fichiers);
     if (autres.length) { e.preventDefault(); ajouterPieces(autres); return true; } // fichier copié dans l'explorateur
+    if (texte.length >= SEUIL_FICHIER) { e.preventDefault(); collerEnFichier(texte.replace(/\r\n?/g, '\n')); return true; }
     if (!texte) { if (duHtml.length || fichiers.length) { e.preventDefault(); return true; } return false; }
     const lignes = note.value.split('\n'), { estCode } = blocsDeCode(lignes);
     const [i] = pointer(lignes, note.selectionStart);
@@ -2585,13 +2647,14 @@
     const { texte, fichiers, manquants, binaires, verrouillees } = texteAvecFichiers(o, nettoye.texte);
     const attendues = pieces(o).filter(x => !x.f && !x.verrou && !o.masquees.has(x.id)).length;
     const s = n => n > 1 ? 's' : '';
-    const avecFichiers = fichiers ? ` · ${fichiers} fichier${s(fichiers)} inclus` : '';
+    const nLignes = texte ? texte.split('\n').length : 0;
+    const avecFichiers = (texte ? ` · ${nLignes} ligne${s(nLignes)} · ${enKo(new Blob([texte]).size)}` : '') + (fichiers ? ` · ${fichiers} fichier${s(fichiers)} inclus` : '');
     const sansFichiers = (manquants ? ` · ${manquants} fichier${s(manquants)} pas encore téléchargé${s(manquants)} (non copié${s(manquants)})` : '')
-      + (binaires ? ` · ${binaires} fichier${s(binaires)} non copié${s(binaires)} (PDF, archive… : Partager ou Télécharger)` : '')
+      + (binaires ? ` · ${binaires} fichier${s(binaires)} non copié${s(binaires)} (long texte, PDF… : Partager ou Télécharger)` : '')
       + (verrouillees ? ` · ${verrouillees} pièce${s(verrouillees)} chiffrée${s(verrouillees)} illisible${s(verrouillees)} ici (clé absente)` : '');
     // Sur téléphone, « Partager tout » envoie aussi les fichiers prêts que le téléphone sait partager (PDF…)
     const joints = tactile && peutPartagerFichiers
-      ? binairesDeOnglet(o).filter(x => contenus.has(x.id) && partageable(new File([''], x.f, { type: typeDe(x.f) }))) : [];
+      ? binairesDeOnglet(o).filter(x => contenus.has(x.id) && partageable(new File([''], x.f, { type: x.b ? typeDe(x.f) : typeTexte(x.f) }))) : [];
     if (!images.length && !joints.length) {
       await copier(texte);
       annoncer(attendues ? `Images pas encore téléchargées : texte copié seul${avecFichiers}${sansFichiers}`
@@ -2599,7 +2662,8 @@
       return;
     }
     if (tactile && peutPartagerFichiers) {
-      const prets = Promise.all([fichiersDe(images), Promise.all(joints.map(x => fichierBinaire(x, contenus.get(x.id))))]).then(([a, b]) => [...a, ...b]);
+      const prets = Promise.all([fichiersDe(images), Promise.all(joints.map(x => x.b ? fichierBinaire(x, contenus.get(x.id)) : fichierDe(x, contenus.get(x.id))))])
+        .then(([a, b]) => [...a, ...b]);
       const quoi = [images.length && `${images.length} image${s(images.length)}`, joints.length && `${joints.length} fichier${s(joints.length)}`, texte && 'du texte']
         .filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1');
       const r = await popup({
@@ -2731,7 +2795,7 @@
     onglets.forEach(o => {
       n += o.texte.length + o.nom.length;
       pieces(o).forEach(x => {
-        n += x.verrou ? x.n * TAILLE_MORCEAU * 0.6 : x.f ? (x.b || x.c ? Math.ceil(x.o * 4 / 3) : x.o) : (x.o || 100000);
+        n += x.s ?? (x.verrou ? x.n * TAILLE_MORCEAU * 0.6 : x.f ? (x.b || x.c ? Math.ceil(x.o * 4 / 3) : x.o) : (x.o || 100000));
       });
     });
     return Math.round(n);
