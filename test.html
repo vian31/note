@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.3 (test)</title>
+<title>Note v1.3.1 (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.3';
+  window.VERSION_NOTE = 'v1.3.1';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -1942,7 +1942,10 @@
         }
       }
       const morceaux = decouper(local.charge, taille);
+      // pièce supprimée pendant l'envoi : ses morceaux déjà arrivés sont effacés
+      const abandonner = () => { fetch(urlPiece(local.id), { method: 'PUT', body: 'null' }).catch(() => {}); };
       for (let k = 0; k < morceaux.length; k++) {
+        if (local.supprimee) return abandonner();
         await envoyerMorceau(urlMorceau(local.id, k), morceaux[k]);
         if (morceaux.length > 3) { local.progres = Math.round((k + 1) * 100 / morceaux.length); if (o === actif) afficherPieces(); }
       }
@@ -1953,9 +1956,13 @@
       const entree = local.empreinte
         ? { id: local.id, n: morceaux.length, t: local.t, c: local.empreinte, e: await chiffrerDescription(description) }
         : { id: local.id, n: morceaux.length, t: local.t, ...description };
-      if (local.supprimee) return; // supprimée pendant l'envoi
+      if (local.supprimee) return abandonner();
       await modifierIndex(o, liste => liste.some(x => x.id === local.id) ? liste : [...liste, entree]);
       o.locales = o.locales.filter(x => x !== local);
+      if (local.supprimee) { // supprimée pendant l'ajout à l'index : retirée aussitôt
+        await modifierIndex(o, liste => liste.filter(x => x.id !== local.id)).catch(() => {});
+        abandonner();
+      }
     } catch {
       local.statut = 'erreur';
       local.taille = Math.max(20000, Math.ceil(Math.min(local.taille, (local.charge ?? local.donnees).length) / 2));

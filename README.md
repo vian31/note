@@ -129,7 +129,7 @@ les règles Firebase interdisent de lister la base.
   des pièces jointes `i1…`, ordre des onglets `ordre` ; contenus des pièces jointes
   `images/<clé>/<id>/<morceau>`. Sur un bloc-notes entier, seule la
   suppression est autorisée.
-- **Page de test (v1.3)** :
+- **Page de test (v1.3.1)** :
   - **Long texte collé → fichier `.txt`** : à partir de 10 000 caractères, un collage (Ctrl+V ou
     Coller) devient un fichier joint (`code.txt`, `log.txt` ou `texte.txt`) au lieu d'entrer dans la
     note ; « Dans la note » (6 s) le remet dans la note. Les fichiers texte de cette taille ne sont plus
