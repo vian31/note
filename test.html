@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.3.1 (test)</title>
+<title>Note v1.3.2 (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.3.1';
+  window.VERSION_NOTE = 'v1.3.2';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -656,7 +656,7 @@
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const nouvelleCle = () => aleatoire(18), nouvelleClef = () => aleatoire(32);
   let clef = ''; // clé de chiffrement actuelle (vide : pièces jointes envoyées en clair)
-  const lienSecret = () => location.href.split('#')[0] + '#' + cle + (clef ? '.' + clef : '');
+  const lienSecret = () => location.origin + location.pathname + '#' + cle + (clef ? '.' + clef : '');
 
   let { cle, clef: clefDuLien } = lireLien(location.hash.slice(1));
   if (!FORMAT_CLE.test(cle)) cle = stock.lire('cle') || '';
@@ -1079,8 +1079,60 @@
     reessayerEnvois();
     envoyerOrdre();
   }
+  // ---- Nouvelle version de l'appli ----
+  // Un appareil resté sur une ancienne version peut mal lire ce qu'écrit la nouvelle : l'appli lit
+  // le numéro de version de la page publiée (ses 2 premiers Ko) et, s'il est plus récent, se
+  // recharge en arrière-plan ou au retour sur l'appli quand rien n'attend d'être envoyé (au plus une
+  // fois toutes les 10 min : juste après une publication, certains serveurs servent encore
+  // l'ancienne page) ; sinon un message propose de recharger.
+  const numeros = v => (String(v).match(/\d+/g) || []).map(Number);
+  function plusRecente(a, b) {
+    const x = numeros(a), y = numeros(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
+    return false;
+  }
+  const rienEnAttente = () => onglets.every(o => !aEnvoyer(o) && !o.occupe && !o.locales.length);
+  let derniereVerification = 0;
+  async function verifierVersion(moment) {
+    if (Date.now() - derniereVerification < 30000) return;
+    derniereVerification = Date.now();
+    let publiee;
+    try {
+      const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-2000' } });
+      publiee = (/VERSION_NOTE = '([^']+)'/.exec(await r.text()) || [])[1];
+    } catch { return; }
+    if (!publiee || !plusRecente(publiee, window.VERSION_NOTE)) return;
+    const dernierAuto = +stock.lire('rechargement-auto') || 0;
+    if (moment !== 'periodique' && rienEnAttente() && Date.now() - dernierAuto > 600000) {
+      stock.ecrire('rechargement-auto', String(Date.now()));
+      location.reload();
+      return;
+    }
+    annoncer(`Nouvelle version de l'appli (${publiee})`, { texte: 'Recharger', duree: 15000, faire: chargerDerniereVersion });
+  }
+  window.noteVerifierVersion = verifierVersion; // tests
+  verifierVersion('demarrage');
+  setInterval(() => { if (!document.hidden) verifierVersion('periodique'); }, 15 * 60000);
+
+  // ⚙ « Charger la dernière version » : caches de l'appli et des pièces jointes vidés, puis rechargement
+  // (les notes non envoyées sont gardées sur l'appareil et partiront après)
+  async function chargerDerniereVersion() {
+    if (onglets.some(o => o.locales.length)) {
+      const r = await popup({
+        message: 'Des pièces jointes sont en cours d\'envoi : elles seront perdues si vous rechargez maintenant. Recharger quand même ?',
+        boutons: [{ texte: 'Annuler', classe: 'annuler', valeur: false }, { texte: 'Recharger', classe: 'principal', valeur: true }],
+      });
+      if (!r.valeur) return;
+    }
+    envoyerAvantFermeture();
+    stock.ecrire('vider-cache', '1'); // pièces jointes retéléchargées au démarrage
+    try { await Promise.all((await caches.keys()).map(c => caches.delete(c))); } catch {}
+    try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch {}
+    location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+  }
+
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) envoyerAvantFermeture(); else reprendre();
+    if (document.hidden) { envoyerAvantFermeture(); verifierVersion('cache'); } else { reprendre(); verifierVersion('retour'); }
   });
   window.addEventListener('pagehide', envoyerAvantFermeture);
   window.addEventListener('online', reprendre);
@@ -1802,11 +1854,18 @@
   const urlPiece = id => `${base}/images/${cle}/${id}.json`;
   const contenus = new Map(); // id → contenu complet : data URL (image, archive) ou texte (fichier texte)
 
-  // Contenus gardés sur l'appareil (IndexedDB ; sans lui, tout reste en mémoire)
+  // Contenus gardés sur l'appareil (IndexedDB ; sans lui, tout reste en mémoire).
+  // « note-pieces » remplace « note-images », où une ancienne version a pu garder des fichiers
+  // compressés mal lus ; « Charger la dernière version » demande de le vider (vider-cache).
+  const NOM_IDB = 'note-pieces';
+  try {
+    indexedDB.deleteDatabase('note-images');
+    if (stock.lire('vider-cache')) { indexedDB.deleteDatabase(NOM_IDB); stock.effacer('vider-cache'); }
+  } catch {}
   const idb = (() => {
     let base;
     const ouvrir = () => base ||= new Promise((ok, ko) => {
-      const r = indexedDB.open('note-images', 1);
+      const r = indexedDB.open(NOM_IDB, 1);
       r.onupgradeneeded = () => r.result.createObjectStore('img');
       r.onsuccess = () => ok(r.result);
       r.onerror = () => ko(r.error);
@@ -2221,6 +2280,8 @@
 
   const typeTexte = nom => /\.json$/i.test(nom) ? 'application/json' : 'text/plain';
   const fichierDe = (x, contenu) => new File([contenu], x.f, { type: typeTexte(x.f) });
+  // À partager : Android ne partage que certains types (pas .json, .js, .py…) ; sinon envoyé en « nom.txt »
+  const fichierAPartager = (x, contenu) => { const f = fichierDe(x, contenu); return partageable(f) ? f : new File([contenu], x.f + '.txt', { type: 'text/plain' }); };
   const telechargerFichier = (x, contenu) => enregistrerFichier(fichierDe(x, contenu));
   function enregistrerFichier(fichier) {
     const a = document.createElement('a');
@@ -2243,7 +2304,7 @@
     // une note fait au plus 1 million de caractères (règles Firebase) : au-delà, pas d'insertion
     const inserable = !actif.verrou && note.value.length + contenu.length + 100 < MAX_CARACTERES_NOTE * (empreinteActuelle ? 0.7 : 1);
     let partageable = false;
-    try { partageable = tactile && !!navigator.canShare?.({ files: [fichierDe(x, contenu)] }); } catch {}
+    try { partageable = tactile && !!navigator.canShare?.({ files: [fichierAPartager(x, contenu)] }); } catch {}
     const r = await popup({
       message: `📄 ${x.f} · ${enKo(x.o)} · ${lignes} ligne${lignes > 1 ? 's' : ''}. `
         + (estLongTexte(x) ? 'Long texte : pour le donner à Claude, Partager ou Télécharger puis le joindre (collé, il serait coupé).'
@@ -2258,7 +2319,7 @@
       ],
     });
     if (r.valeur === 'telecharger') telechargerFichier(x, contenu);
-    else if (r.valeur === 'partager') navigator.share({ files: [fichierDe(x, contenu)] }).catch(() => {});
+    else if (r.valeur === 'partager') navigator.share({ files: [fichierAPartager(x, contenu)] }).catch(() => {});
     else if (r.valeur === 'copier') { await copier(blocFichier(x.f, contenu)); annoncer('Contenu copié ✓'); }
     else if (r.valeur === 'supprimer') supprimerPiecesDiffere(o, [id], 'Fichier supprimé');
     else if (r.valeur === 'inserer' && o === actif) {
@@ -2654,7 +2715,7 @@
       + (verrouillees ? ` · ${verrouillees} pièce${s(verrouillees)} chiffrée${s(verrouillees)} illisible${s(verrouillees)} ici (clé absente)` : '');
     // Sur téléphone, « Partager tout » envoie aussi les fichiers prêts que le téléphone sait partager (PDF…)
     const joints = tactile && peutPartagerFichiers
-      ? binairesDeOnglet(o).filter(x => contenus.has(x.id) && partageable(new File([''], x.f, { type: x.b ? typeDe(x.f) : typeTexte(x.f) }))) : [];
+      ? binairesDeOnglet(o).filter(x => contenus.has(x.id) && (!x.b || partageable(new File([''], x.f, { type: typeDe(x.f) })))) : [];
     if (!images.length && !joints.length) {
       await copier(texte);
       annoncer(attendues ? `Images pas encore téléchargées : texte copié seul${avecFichiers}${sansFichiers}`
@@ -2662,7 +2723,7 @@
       return;
     }
     if (tactile && peutPartagerFichiers) {
-      const prets = Promise.all([fichiersDe(images), Promise.all(joints.map(x => x.b ? fichierBinaire(x, contenus.get(x.id)) : fichierDe(x, contenus.get(x.id))))])
+      const prets = Promise.all([fichiersDe(images), Promise.all(joints.map(x => x.b ? fichierBinaire(x, contenus.get(x.id)) : fichierAPartager(x, contenus.get(x.id))))])
         .then(([a, b]) => [...a, ...b]);
       const quoi = [images.length && `${images.length} image${s(images.length)}`, joints.length && `${joints.length} fichier${s(joints.length)}`, texte && 'du texte']
         .filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1');
@@ -2761,7 +2822,7 @@
       o.locales = [];
       enregistrerIndex(o, [], null);
     });
-    try { indexedDB.deleteDatabase('note-images'); } catch {}
+    try { indexedDB.deleteDatabase(NOM_IDB); } catch {}
   }
 
   // Toutes les images de ce bloc-notes (les deux espaces), y compris celles qu'aucun index ne cite plus
@@ -2841,6 +2902,7 @@
       boutons: [
         { texte: `Thème : ${{ auto: 'auto', clair: 'clair', sombre: 'sombre' }[themeActuel()]}`, valeur: 'theme' },
         { texte: clef ? 'Chiffrement 🔐' : 'Activer le chiffrement', valeur: 'chiffrement' },
+        { texte: 'Charger la dernière version', valeur: 'version' },
         { texte: 'Supprimer images et fichiers', classe: 'danger', valeur: 'images' },
         { texte: 'Tout effacer', classe: 'danger', valeur: 'tout' },
         { texte: 'Fermer', classe: 'annuler', valeur: false },
@@ -2849,6 +2911,7 @@
     });
     if (r.valeur === 'lien') { await copier(lienSecret()); annoncer('Lien copié ✓'); return; }
     if (r.valeur === 'chiffrement') return reglerChiffrement();
+    if (r.valeur === 'version') return chargerDerniereVersion();
     if (r.valeur === 'theme') {
       const t = await popup({
         message: 'Thème de l\'affichage (sur cet appareil)',

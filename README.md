@@ -6,8 +6,11 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.3.1** (dans le titre de la page et en tête de ⚙ Réglages : vérifier que chaque appareil a la même ;
-sinon, fermer et rouvrir l'appli, ou Ctrl+F5 sur PC).
+**Version actuelle : v1.3.2** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
+d'elle-même : quand une version plus récente est publiée, elle se recharge en arrière-plan ou au
+retour sur l'appli (si rien n'attend d'être envoyé), sinon un message propose « Recharger ».
+⚙ Réglages › **Charger la dernière version** force la mise à jour (caches de l'appli et des pièces
+jointes vidés ; les notes non envoyées sont gardées).
 
 GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par une
 **Firebase Realtime Database** (gratuite), interrogée directement en REST, sans SDK.
@@ -52,7 +55,7 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
   au plus par onglet.
   - **Images** : vignettes ; toucher une vignette : agrandir, copier, supprimer.
   - **Fichiers texte** (code, `.txt`, `.json`, `.html`, `.js`, `.md`, `.csv`, `.svg`…, 25 Mo au plus) :
-    carte 📄 ; s'ils font moins de 10 000 caractères, leur contenu est **inclus dans Copier**, après la
+    carte 📄 (partagés en `nom.txt` quand le téléphone refuse leur type, ex. `.json` sur Android) ; s'ils font moins de 10 000 caractères, leur contenu est **inclus dans Copier**, après la
     note, dans `<document nom="…">…</document>` ; au-delà, ils voyagent en fichier (Partager, Partager
     tout, ou Télécharger puis le joindre dans Claude), car le champ de message de Claude coupe les
     collages vers 20 000 caractères. Compressés (gzip) dans Firebase.

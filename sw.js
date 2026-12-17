@@ -1,4 +1,4 @@
-const CACHE = 'note-v1.3.1-appli';
+const CACHE = 'note-v1.3.2';
 const FICHIERS = ['./', 'index.html', 'config.js', 'lib/codemirror-2.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -22,6 +22,8 @@ self.addEventListener('fetch', e => {
   // Données (notes, images) et flux en direct : jamais interceptés (un flux relayé ici resterait
   // ouvert après sa fermeture par la page)
   if (/\/(notes|images)\//.test(url.pathname) || e.request.headers.get('accept') === 'text/event-stream') return;
+  // Lecture partielle (numéro de version de la page publiée) : directement au serveur
+  if (e.request.headers.has('range')) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' })
       .then(r => {
