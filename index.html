@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.3.2</title>
+<title>Note v1.4</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.3.2';
+  window.VERSION_NOTE = 'v1.4';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -643,10 +643,11 @@
       action ? action.duree : Math.max(1500, message.length * 55));
   }
 
-  // Lien secret : …/#<clé>.<clé de chiffrement>, sinon mémorisé sur l'appareil
-  // - la clé désigne le bloc-notes : elle figure dans les adresses Firebase (le serveur la voit) ;
-  // - la clé de chiffrement (facultative, après le point) chiffre les pièces jointes. Elle n'est
-  //   jamais envoyée : la partie d'une adresse après # reste dans le navigateur.
+  // Lien secret : …/#<clé>, sinon mémorisé sur l'appareil. La clé ne quitte jamais l'appareil (la
+  // partie d'une adresse après # reste dans le navigateur) : Firebase ne voit qu'une empreinte de la
+  // clé (idStockage), et une autre empreinte chiffre tout le contenu (voir Chiffrement).
+  // Ancien format (v1.1 à v1.3) : …/#<clé>.<clé de chiffrement> ; cette seconde clé est gardée pour
+  // relire ce qu'elle a chiffré.
   const FORMAT_CLEF = /^[A-Za-z0-9_-]{43}$/;
   const lireLien = texte => {
     const [c = '', k = ''] = (texte.includes('#') ? texte.split('#').pop() : texte).trim().split('.');
@@ -654,9 +655,8 @@
   };
   const aleatoire = n => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n))))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const nouvelleCle = () => aleatoire(18), nouvelleClef = () => aleatoire(32);
-  let clef = ''; // clé de chiffrement actuelle (vide : pièces jointes envoyées en clair)
-  const lienSecret = () => location.origin + location.pathname + '#' + cle + (clef ? '.' + clef : '');
+  const nouvelleCle = () => aleatoire(18);
+  const lienSecret = () => location.origin + location.pathname + '#' + cle;
 
   let { cle, clef: clefDuLien } = lireLien(location.hash.slice(1));
   if (!FORMAT_CLE.test(cle)) cle = stock.lire('cle') || '';
@@ -670,28 +670,26 @@
         { texte: 'Ouvrir', classe: 'principal', valeur: 'ouvrir' },
       ],
     });
-    if (r.valeur === 'nouveau') { cle = nouvelleCle(); clefDuLien = nouvelleClef(); } // nouveau bloc-notes : chiffré d'emblée
+    if (r.valeur === 'nouveau') { cle = nouvelleCle(); stock.ecrire('migre:' + cle, '1'); } // rien à déménager
     else { ({ cle, clef: clefDuLien } = lireLien(r.champ)); if (!FORMAT_CLE.test(cle)) annoncer('Lien invalide'); }
   }
   stock.ecrire('cle', cle);
-  // Clés de chiffrement connues de cet appareil (la dernière chiffre ; toutes servent à déchiffrer)
+  // Anciennes clés de chiffrement (v1.1 à v1.3) connues de cet appareil : servent seulement à relire
   const clesConnuesTexte = (() => { try { return JSON.parse(stock.lire('clefs:' + cle) || '[]').filter(k => FORMAT_CLEF.test(k)); } catch { return []; } })();
-  function retenirClef(k) {
-    const l = [...clesConnuesTexte.filter(x => x !== k), k];
-    clesConnuesTexte.splice(0, clesConnuesTexte.length, ...l);
-    stock.ecrire('clefs:' + cle, JSON.stringify(l));
-    clef = k;
+  if (clefDuLien && !clesConnuesTexte.includes(clefDuLien)) {
+    clesConnuesTexte.push(clefDuLien);
+    stock.ecrire('clefs:' + cle, JSON.stringify(clesConnuesTexte));
   }
-  if (clefDuLien) retenirClef(clefDuLien); else clef = clesConnuesTexte[clesConnuesTexte.length - 1] || '';
   history.replaceState(null, '', lienSecret());
   window.addEventListener('hashchange', () => {
     const autre = lireLien(location.hash.slice(1));
-    if (FORMAT_CLE.test(autre.cle) && (autre.cle !== cle || (autre.clef && autre.clef !== clef))) location.reload();
+    if (FORMAT_CLE.test(autre.cle) && (autre.cle !== cle || (autre.clef && !clesConnuesTexte.includes(autre.clef)))) location.reload();
   });
 
-  // ---- Chiffrement des pièces jointes (AES-GCM 256 bits) ----
-  // Contenu et description (nom, taille, vignette) sont chiffrés ; l'index ne garde en clair que
-  // l'identifiant, le nombre de morceaux, la date et l'empreinte de la clé utilisée (c).
+  // ---- Chiffrement (AES-GCM 256 bits) : notes, noms d'onglets, pièces jointes ----
+  // Tout est chiffré avec une clé tirée de la clé du lien. Pièces jointes : contenu et description
+  // (nom, taille, vignette) chiffrés ; l'index ne garde en clair que l'identifiant, le nombre de
+  // morceaux, la date et l'empreinte de la clé utilisée (c).
   const clesChiffrement = new Map(); // empreinte → CryptoKey
   let empreinteActuelle = '';
   const octetsDuTexte64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - t.length % 4) % 4)), c => c.charCodeAt(0));
@@ -702,18 +700,23 @@
     clesChiffrement.set(empreinte, await crypto.subtle.importKey('raw', brut, 'AES-GCM', false, ['encrypt', 'decrypt']));
     return empreinte;
   }
-  try {
-    for (const k of clesConnuesTexte) { const e = await preparerClef(k); if (k === clef) empreinteActuelle = e; }
-  } catch { empreinteActuelle = ''; } // navigateur sans WebCrypto (page non sécurisée) : pas de chiffrement
+  // Emplacement dans Firebase et clé de chiffrement : deux empreintes différentes de la clé du lien
+  const vers64url = o => btoa(String.fromCharCode(...o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const sha256 = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+  const deriver = async c => ({ id: vers64url(await sha256('note/emplacement/' + c)), clef: vers64url(await sha256('note/chiffrement/' + c)) });
+  for (const k of clesConnuesTexte) { try { await preparerClef(k); } catch {} }
+  const { id: idDerive, clef: clefDerivee } = await deriver(cle);
+  let idStockage = idDerive; // emplacement des données dans Firebase (l'ancienne adresse si la migration a échoué)
+  empreinteActuelle = await preparerClef(clefDerivee);
   // Base64 rapide pour de gros volumes (le navigateur fait le travail)
   // (petits volumes : conversion directe, plus rapide)
   const en64 = octets => octets.length < 65536 ? Promise.resolve(btoa(Array.from(octets, x => String.fromCharCode(x)).join('')))
     : new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = ko; r.readAsDataURL(new Blob([octets])); });
   const de64 = async t => new Uint8Array(await (await fetch('data:application/octet-stream;base64,' + t)).arrayBuffer());
   const joindre = (...parties) => { const r = new Uint8Array(parties.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parties) { r.set(p, i); i += p.length; } return r; };
-  async function chiffrer(octets) {
+  async function chiffrer(octets, empreinte = empreinteActuelle) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, clesChiffrement.get(empreinteActuelle), octets));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, clesChiffrement.get(empreinte), octets));
     return en64(joindre(iv, ct));
   }
   async function dechiffrer(texte, empreinte) {
@@ -740,12 +743,12 @@
   const peutCompresser = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
   const compresser = async texte => new Uint8Array(await new Response(new Blob([texte]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
   const decompresser = octets => new Response(new Blob([octets]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  const chiffrerContenu = async (contenu, estTexte) => chiffrer(await contenuVersOctets(contenu, estTexte));
+  const chiffrerContenu = async (contenu, estTexte, empreinte) => chiffrer(await contenuVersOctets(contenu, estTexte), empreinte);
   const dechiffrerContenu = async (texte, empreinte) => octetsVersContenu(await dechiffrer(texte, empreinte));
-  const chiffrerDescription = async d => chiffrer(new TextEncoder().encode(JSON.stringify(d)));
+  const chiffrerDescription = async (d, empreinte) => chiffrer(new TextEncoder().encode(JSON.stringify(d)), empreinte);
   // Notes et noms d'onglets : « 🔐:<empreinte>:<base64> » sur le serveur (texte vide : laissé vide)
   const PREFIXE_CHIFFRE = /^🔐:([0-9a-f]{12}):/;
-  const versServeur = async texte => texte && empreinteActuelle ? `🔐:${empreinteActuelle}:${await chiffrer(new TextEncoder().encode(texte))}` : texte;
+  const versServeur = async (texte, empreinte = empreinteActuelle) => texte ? `🔐:${empreinte}:${await chiffrer(new TextEncoder().encode(texte), empreinte)}` : texte;
   // Valeur du serveur remise en clair ; null si elle est chiffrée avec une clé absente de cet appareil
   async function depuisServeur(valeur) {
     const v = typeof valeur === 'string' ? valeur : '';
@@ -804,13 +807,151 @@
   // les deux sont mémorisés, donc une modification non envoyée survit à la fermeture de l'appli.
   // 10 emplacements de notes ; ceux qui sont ouverts, et dans quel ordre, sont dans « ordre » (synchronisé)
   const EMPLACEMENTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], MAX_ONGLETS = 10;
+  const validerOrdre = l => Array.isArray(l) ? [...new Set(l.map(String))].filter(n => EMPLACEMENTS.includes(n)).slice(0, MAX_ONGLETS) : null;
+  const TAILLE_MORCEAU = 150000; // pièces jointes : morceaux de texte de 150 000 caractères au plus
+
+  // ==== Déménagement des données d'un emplacement Firebase à un autre ====
+  // v1.4 : depuis l'ancienne adresse (la clé du lien en clair) vers l'empreinte, en chiffrant tout ;
+  // « Nouveau lien secret » : d'une empreinte à une autre, rechiffré avec la nouvelle clé.
+  // Pour ne rien perdre :
+  // - tout est copié, puis relu au nouvel emplacement et comparé, avant d'effacer quoi que ce soit ;
+  // - l'ancien emplacement est effacé valeur par valeur, seulement si elle n'a pas changé depuis la
+  //   lecture (suppression conditionnelle) : une modification faite entre-temps reste, et sera
+  //   reprise au prochain lancement ;
+  // - un emplacement déjà occupé au nouvel endroit n'est jamais écrasé : la note y est ajoutée dans
+  //   un onglet libre, « (récup.) » ;
+  // - au moindre doute (contenu illisible, vérification ratée), rien n'est effacé.
+  // Les deux espaces sont déménagés ensemble : appli (« ») et page de test (« t »).
+  const ESPACES = ['', 't'];
+  async function lireAvecEtiquette(url) {
+    const r = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } });
+    if (!r.ok) throw new Error('lecture impossible (' + r.status + ')');
+    return { valeur: await r.json(), etag: r.headers.get('ETag') };
+  }
+  const urlLieu = (id, espace, k) => `${base}/notes/${id}/${espace}${k}.json`;
+  const videLieu = e => !e.illisible && !e.texte && !e.nom && !e.pieces.length; // illisible : jamais « vide »
+
+  // Tout le contenu d'un espace à un emplacement : notes, noms, pièces jointes (avec leur contenu), ordre
+  const hacher = async t => vers64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))));
+  async function lireLieu(id, espace) {
+    const etiquettes = {};
+    const lire = async k => { const { valeur, etag } = await lireAvecEtiquette(urlLieu(id, espace, k)); etiquettes[k] = etag; return valeur; };
+    const ordreBrut = await lire('ordre');
+    let ordreLu = null;
+    try { ordreLu = typeof ordreBrut === 'string' ? validerOrdre(JSON.parse(ordreBrut)) : null; } catch {}
+    const emplacements = await Promise.all(EMPLACEMENTS.map(async n => {
+      const [t, nomBrut, idx] = await Promise.all([lire(n), lire('n' + n), lire('i' + n)]);
+      const texte = await depuisServeur(t), nom = await depuisServeur(nomBrut);
+      let brut = [];
+      try { brut = typeof idx === 'string' ? validerIndex(JSON.parse(idx)) : []; } catch {}
+      const pieces = await ouvrirEntrees(brut);
+      const illisible = texte === null || nom === null || pieces.some(x => x.verrou);
+      return { n, texte: texte || '', nom: nom || '', pieces, illisible };
+    }));
+    return { ordre: ordreLu, emplacements, etiquettes };
+  }
+
+  async function ecrireValeur(url, valeur) {
+    const r = await fetch(url, { method: 'PUT', body: JSON.stringify(valeur) });
+    if (!r.ok) throw new Error('écriture impossible (' + r.status + ')');
+  }
+
+  // signaler(message) : progression ; renvoie true si l'ancien emplacement a été entièrement effacé
+  async function demenager(idSource, idCible, empreinteCible, signaler = () => {}) {
+    let toutEfface = true;
+    for (const espace of ESPACES) {
+      const src = await lireLieu(idSource, espace);
+      if (src.emplacements.some(e => e.illisible)) throw new Error('une note ou une pièce jointe est chiffrée avec une clé absente de cet appareil');
+      if (src.emplacements.every(videLieu) && !src.ordre) continue;
+      const cib = await lireLieu(idCible, espace);
+      // Placement : même onglet si libre (ou déjà identique), sinon un onglet libre
+      let ordre = cib.ordre && cib.ordre.length ? [...cib.ordre] : [...(src.ordre || ['1', '2', '3', '4', '5'])];
+      const occupe = new Set(cib.emplacements.filter(e => !videLieu(e)).map(e => e.n));
+      const plan = [];
+      for (const e of src.emplacements.filter(x => !videLieu(x))) {
+        const c = cib.emplacements.find(x => x.n === e.n);
+        if (videLieu(c) && !plan.some(p => p.d === e.n)) { plan.push({ e, d: e.n, nom: e.nom, existantes: [] }); occupe.add(e.n); continue; }
+        if (c.texte === e.texte && c.nom === e.nom) { plan.push({ e, d: e.n, nom: e.nom, existantes: c.pieces, identique: true }); continue; }
+        const libre = EMPLACEMENTS.find(n => !occupe.has(n) && !ordre.includes(n));
+        if (!libre) throw new Error('plus d\'onglet libre pour reprendre la note ' + e.n);
+        occupe.add(libre);
+        plan.push({ e, d: libre, nom: ((e.nom || titreDe(e.texte)).slice(0, 12) + ' (récup.)').trim(), existantes: [] });
+        ordre.push(libre);
+      }
+      ordre = validerOrdre(ordre);
+      // Copie, chiffrée avec la clé de la cible
+      const nbPieces = plan.reduce((n, p) => n + p.e.pieces.length, 0);
+      let faites = 0;
+      for (const p of plan) {
+        if (!p.identique) {
+          await ecrireValeur(urlLieu(idCible, espace, p.d), await versServeur(p.e.texte, empreinteCible));
+          await ecrireValeur(urlLieu(idCible, espace, 'n' + p.d), p.nom ? await versServeur(p.nom, empreinteCible) : null);
+        }
+        const nouvelles = [];
+        for (const x of p.e.pieces) {
+          signaler(`Chiffrement des pièces jointes : ${++faites}/${nbPieces}`);
+          const contenu = await chargerContenu(idSource, x); // une pièce à la fois en mémoire
+          x.signature = await hacher(contenu);
+          const prep = { id: x.id, t: x.t, ...(await preparerCharge({ ...x, donnees: contenu }, empreinteCible)) };
+          const morceaux = decouper(prep.charge, TAILLE_MORCEAU);
+          for (let k = 0; k < morceaux.length; k++) await envoyerMorceau(`${base}/images/${idCible}/${x.id}/${k}.json`, morceaux[k]);
+          nouvelles.push(await entreeIndex(prep, morceaux.length));
+        }
+        if (nouvelles.length) {
+          const { valeur } = await lireAvecEtiquette(urlLieu(idCible, espace, 'i' + p.d));
+          let liste = [];
+          try { liste = typeof valeur === 'string' ? validerIndex(JSON.parse(valeur)) : []; } catch {}
+          liste = [...liste.filter(y => !nouvelles.some(z => z.id === y.id)), ...nouvelles];
+          await ecrireValeur(urlLieu(idCible, espace, 'i' + p.d), JSON.stringify(liste));
+        }
+      }
+      await ecrireValeur(urlLieu(idCible, espace, 'ordre'), JSON.stringify(ordre));
+      // Vérification : tout est relu au nouvel emplacement et comparé
+      signaler('Vérification…');
+      const verif = await lireLieu(idCible, espace);
+      for (const p of plan) {
+        const c = verif.emplacements.find(x => x.n === p.d);
+        if (c.illisible || c.texte !== p.e.texte || (!p.identique && c.nom !== p.nom)) throw new Error('vérification ratée (note ' + p.e.n + ')');
+        for (const x of p.e.pieces) {
+          const y = c.pieces.find(z => z.id === x.id);
+          if (!y || y.verrou || await hacher(await chargerContenu(idCible, y)) !== x.signature) throw new Error('vérification ratée (pièce jointe de la note ' + p.e.n + ')');
+        }
+      }
+      // Ancien emplacement effacé, valeur par valeur, si elle n'a pas changé depuis la lecture
+      for (const [k, etag] of Object.entries(src.etiquettes)) {
+        const r = await fetch(urlLieu(idSource, espace, k), { method: 'DELETE', headers: etag ? { 'if-match': etag } : {} });
+        if (!r.ok) toutEfface = false; // modifiée entre-temps : gardée, reprise au prochain lancement
+      }
+      for (const e of src.emplacements) for (const x of e.pieces) {
+        await fetch(`${base}/images/${idSource}/${x.id}.json`, { method: 'DELETE' }).catch(() => { toutEfface = false; });
+      }
+    }
+    return toutEfface;
+  }
+  // Titre d'une note (pour nommer un onglet récupéré)
+  const titreDe = t => (t.split('\n').map(l => l.replace(/^[#>\-*\s\d.)]+/, '').trim()).find(Boolean) || 'Note');
+
+  // Migration v1.4 : données de l'ancienne adresse déplacées (une fois par appareil, tant que l'ancienne
+  // adresse n'est pas entièrement vide). En cas d'échec, l'appli reste sur l'ancienne adresse pour
+  // cette fois (rien ne disparaît de l'écran) et réessaie au prochain lancement.
+  if (!stock.lire('migre:' + cle)) {
+    try {
+      annoncer('Chiffrement de vos notes…', { texte: '…', duree: 120000, faire: () => {} });
+      const fini = await demenager(cle, idStockage, empreinteActuelle, m => annoncer(m, { texte: '…', duree: 120000, faire: () => {} }));
+      if (fini) stock.ecrire('migre:' + cle, '1');
+      annoncer('Notes et pièces jointes chiffrées 🔐');
+    } catch (e) {
+      idStockage = cle;
+      annoncer('Chiffrement des notes reporté : ' + e.message + '. Rien n\'a été effacé ; nouvel essai au prochain lancement.');
+    }
+  }
   const onglets = EMPLACEMENTS.map(nom => {
     const cache = `note:${cle}:${ESPACE}${nom}`;
     const texte = stock.lire(cache) || '';
     return {
-      url: `${base}/notes/${cle}/${ESPACE}${nom}.json`,
-      urlNom: `${base}/notes/${cle}/${ESPACE}n${nom}.json`,
-      urlIndex: `${base}/notes/${cle}/${ESPACE}i${nom}.json`,
+      url: `${base}/notes/${idStockage}/${ESPACE}${nom}.json`,
+      urlNom: `${base}/notes/${idStockage}/${ESPACE}n${nom}.json`,
+      urlIndex: `${base}/notes/${idStockage}/${ESPACE}i${nom}.json`,
       distantes: lireIndexLocal(cache), // pièces jointes de l'onglet (index synchronisé)
       etagIndex: null,
       locales: [],                     // images ajoutées ici, en cours d'envoi
@@ -861,8 +1002,7 @@
 
   // Onglets ouverts, dans l'ordre d'affichage (par défaut : les 5 de la version précédente)
   const ORDRE_DEFAUT = ['1', '2', '3', '4', '5'];
-  const cacheOrdre = `ordre:${cle}:${ESPACE}`, urlOrdre = `${base}/notes/${cle}/${ESPACE}ordre.json`;
-  const validerOrdre = l => Array.isArray(l) ? [...new Set(l.map(String))].filter(n => EMPLACEMENTS.includes(n)).slice(0, MAX_ONGLETS) : null;
+  const cacheOrdre = `ordre:${cle}:${ESPACE}`, urlOrdre = `${base}/notes/${idStockage}/${ESPACE}ordre.json`;
   let ordre = (() => {
     try { const l = validerOrdre(JSON.parse(stock.lire(cacheOrdre))); if (l && l.length) return l; } catch {}
     return ORDRE_DEFAUT.slice();
@@ -1847,11 +1987,10 @@
   // binaires, lourds, seulement quand on les ouvre (sauf les PDF).
 
   // ---- Stockage et synchronisation ----
-  const TAILLE_MORCEAU = 150000;
   // Fichier joint (texte ou archive) : 25 Mo au plus (stockage Firebase gratuit : 1 Go ; mémoire du téléphone)
   const MAX_OCTETS_PIECE = 25 * 1024 * 1024;
-  const urlMorceau = (id, k) => `${base}/images/${cle}/${id}/${k}.json`;
-  const urlPiece = id => `${base}/images/${cle}/${id}.json`;
+  const urlMorceau = (id, k) => `${base}/images/${idStockage}/${id}/${k}.json`;
+  const urlPiece = id => `${base}/images/${idStockage}/${id}.json`;
   const contenus = new Map(); // id → contenu complet : data URL (image, archive) ou texte (fichier texte)
 
   // Contenus gardés sur l'appareil (IndexedDB ; sans lui, tout reste en mémoire).
@@ -1988,18 +2127,7 @@
       // après un échec, morceaux deux fois plus petits (proxy qui limiterait la taille des requêtes)
       const taille = local.taille ||= TAILLE_MORCEAU;
       // chiffré une seule fois, même si l'envoi est repris
-      if (local.charge === undefined) {
-        local.empreinte = empreinteActuelle;
-        const estTexte = !!local.f && !local.b;
-        // fichier texte : compressé (code, journaux : 4 à 10 fois plus petits)
-        local.z = estTexte && peutCompresser && local.donnees.length > 2000;
-        if (local.z) {
-          const gz = await compresser(local.donnees);
-          local.charge = local.empreinte ? await chiffrer(joindre([2], gz)) : await en64(gz);
-        } else {
-          local.charge = local.empreinte ? await chiffrerContenu(local.donnees, estTexte) : local.donnees;
-        }
-      }
+      if (local.charge === undefined) Object.assign(local, await preparerCharge(local));
       const morceaux = decouper(local.charge, taille);
       // pièce supprimée pendant l'envoi : ses morceaux déjà arrivés sont effacés
       const abandonner = () => { fetch(urlPiece(local.id), { method: 'PUT', body: 'null' }).catch(() => {}); };
@@ -2009,12 +2137,7 @@
         if (morceaux.length > 3) { local.progres = Math.round((k + 1) * 100 / morceaux.length); if (o === actif) afficherPieces(); }
       }
       // la pièce n'apparaît ailleurs qu'une fois tous ses morceaux arrivés
-      // s : place occupée dans Firebase ; z : contenu compressé (gzip)
-      const description = local.f ? { f: local.f, o: local.o, s: local.charge.length, ...(local.b ? { b: 1 } : {}), ...(local.z ? { z: 1 } : {}) }
-        : { w: local.w, h: local.h, mini: local.mini, o: local.donnees.length, s: local.charge.length };
-      const entree = local.empreinte
-        ? { id: local.id, n: morceaux.length, t: local.t, c: local.empreinte, e: await chiffrerDescription(description) }
-        : { id: local.id, n: morceaux.length, t: local.t, ...description };
+      const entree = await entreeIndex(local, morceaux.length);
       if (local.supprimee) return abandonner();
       await modifierIndex(o, liste => liste.some(x => x.id === local.id) ? liste : [...liste, entree]);
       o.locales = o.locales.filter(x => x !== local);
@@ -2051,6 +2174,34 @@
   const enTelechargement = new Set();
   // Les fichiers binaires (lourds) ne sont téléchargés qu'à la demande (idDemande), sauf les PDF,
   // prêts pour « Partager tout » ; une pièce verrouillée (clé absente) ne l'est jamais
+  // Contenu d'une pièce (texte ou data URL) prêt à envoyer : compressé si c'est un long texte, chiffré ;
+  // description : s = place occupée dans Firebase, z = compressé (gzip)
+  async function preparerCharge(p, empreinte = empreinteActuelle) {
+    const estTexte = !!p.f && !p.b;
+    const z = estTexte && peutCompresser && p.donnees.length > 2000;
+    const charge = z ? await chiffrer(joindre([2], await compresser(p.donnees)), empreinte)
+      : await chiffrerContenu(p.donnees, estTexte, empreinte);
+    const description = p.f ? { f: p.f, o: p.o, s: charge.length, ...(p.b ? { b: 1 } : {}), ...(z ? { z: 1 } : {}) }
+      : { w: p.w, h: p.h, mini: p.mini, o: p.donnees.length, s: charge.length };
+    return { charge, description, empreinte };
+  }
+  // Entrée d'index d'une pièce préparée (description chiffrée)
+  async function entreeIndex(p, n) {
+    return { id: p.id, n, t: p.t, c: p.empreinte, e: await chiffrerDescription(p.description, p.empreinte) };
+  }
+
+  // Contenu complet d'une pièce rangée à l'emplacement idLieu (morceaux réunis, déchiffrés, décompressés)
+  async function chargerContenu(idLieu, im) {
+    const morceaux = await Promise.all(Array.from({ length: im.n }, (_, k) =>
+      fetch(`${base}/images/${idLieu}/${im.id}/${k}.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status))));
+    if (morceaux.some(m => typeof m !== 'string')) throw new Error('pièce incomplète');
+    let donnees = morceaux.join('');
+    if (im.c) donnees = await dechiffrerContenu(donnees, im.c);
+    else if (im.z) donnees = await decompresser(await de64(donnees));
+    if ((!im.f || im.b) && !donnees.startsWith('data:')) throw new Error('pièce illisible');
+    return donnees;
+  }
+
   async function telechargerPieces(o, idDemande) {
     for (const im of o.distantes) {
       if (contenus.has(im.id) || enTelechargement.has(im.id) || im.verrou || (im.b && !estPdf(im) && im.id !== idDemande)) continue;
@@ -2058,13 +2209,7 @@
       try {
         let donnees = await idb.lire(im.id);
         if (!donnees) {
-          const morceaux = await Promise.all(Array.from({ length: im.n }, (_, k) =>
-            fetch(`${urlMorceau(im.id, k)}?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status))));
-          if (morceaux.some(m => typeof m !== 'string')) throw new Error('incomplet');
-          donnees = morceaux.join('');
-          if (im.c) donnees = await dechiffrerContenu(donnees, im.c);
-          else if (im.z) donnees = await decompresser(await de64(donnees));
-          if ((!im.f || im.b) && !donnees.startsWith('data:')) throw new Error('invalide');
+          donnees = await chargerContenu(idStockage, im);
           idb.ecrire(im.id, donnees);
         }
         contenus.set(im.id, donnees);
@@ -2827,15 +2972,15 @@
 
   // Toutes les images de ce bloc-notes (les deux espaces), y compris celles qu'aucun index ne cite plus
   async function viderPieces() {
-    await supprimer(`${base}/images/${cle}.json`);
-    await Promise.all(INDEX_TOUS.map(n => supprimer(`${base}/notes/${cle}/${n}.json`)));
+    await supprimer(`${base}/images/${idStockage}.json`);
+    await Promise.all(INDEX_TOUS.map(n => supprimer(`${base}/notes/${idStockage}/${n}.json`)));
     oublierPiecesLocales();
   }
 
   // Tout ce bloc-notes : notes, noms et images, de l'appli normale et de la page de test
   async function toutEffacer() {
-    await supprimer(`${base}/images/${cle}.json`);
-    await supprimer(`${base}/notes/${cle}.json`);
+    await supprimer(`${base}/images/${idStockage}.json`);
+    await supprimer(`${base}/notes/${idStockage}.json`);
     oublierPiecesLocales();
     onglets.forEach(o => {
       clearTimeout(o.minuteur);
@@ -2862,46 +3007,59 @@
     return Math.round(n);
   }
 
-  const lienAvecCopie = message => popup({
-    message, valeurChamp: lienSecret(),
-    boutons: [{ texte: 'Fermer', classe: 'annuler', valeur: null }, { texte: 'Copier le lien', classe: 'principal', valeur: 'lien' }],
-  }).then(async r => { if (r.valeur === 'lien') { await copier(lienSecret()); annoncer('Lien copié ✓'); } });
-
-  async function reglerChiffrement() {
-    if (clef) {
-      return lienAvecCopie('Chiffrement activé 🔐 : notes, noms d\'onglets et pièces jointes (contenu, nom, vignette) sont chiffrés avec la clé de ce lien, la partie après le point, que Google ne voit jamais. '
-        + 'Ouvrez ce lien complet sur chacun de vos appareils : sans lui, ils affichent 🔒. Gardez-le : si toutes ses copies sont perdues, ce qui est chiffré l\'est aussi. Seul l\'ordre des onglets reste en clair.');
-    }
+  // ⚙ « Nouveau lien secret » : tout est déménagé vers l'emplacement d'une nouvelle clé, rechiffré et
+  // vérifié ; l'ancien lien ne mène plus qu'à un message (qui ne contient pas le nouveau lien)
+  async function nouveauLien() {
+    if (idStockage !== idDerive) { annoncer('Vos notes ne sont pas encore chiffrées : relancez l\'appli, puis réessayez'); return; }
+    if (!rienEnAttente()) { annoncer('Envoi en cours : réessayez dans quelques secondes'); return; }
     const ok = await popup({
-      message: 'Activer le chiffrement ? Une clé est ajoutée au lien secret ; elle ne quitte jamais vos appareils (Google ne la voit pas). '
-        + 'Les notes et les noms d\'onglets sont rechiffrés aussitôt, les pièces jointes ajoutées ensuite le seront (celles déjà envoyées restent en clair). '
-        + 'Faites-le sur un seul appareil, puis ouvrez le nouveau lien sur les autres : sans lui, ils afficheront 🔒.',
-      boutons: [{ texte: 'Annuler', classe: 'annuler', valeur: false }, { texte: 'Activer', classe: 'principal', valeur: true }],
+      message: 'Créer un nouveau lien secret ? Notes, noms d\'onglets et pièces jointes (appli et page de test) sont déplacés et rechiffrés avec la nouvelle clé, puis vérifiés ; '
+        + 'l\'ancien lien ne donnera plus accès à rien. Faites-le quand vos autres appareils n\'écrivent pas, puis ouvrez le nouveau lien sur chacun d\'eux.',
+      boutons: [{ texte: 'Annuler', classe: 'annuler', valeur: false }, { texte: 'Créer', classe: 'principal', valeur: true }],
     });
     if (!ok.valeur) return;
-    const k = nouvelleClef();
-    try { empreinteActuelle = await preparerClef(k); } catch { annoncer('Chiffrement impossible sur ce navigateur'); return; }
-    retenirClef(k);
-    history.replaceState(null, '', lienSecret());
-    // notes et noms déjà envoyés : renvoyés chiffrés
-    onglets.forEach(o => {
-      if (o.verrou) return;
-      if (o.texte) o.aChiffrer = true;
-      if (o.nom) definirNom(o, o.nom, true);
-      if (aEnvoyer(o)) envoyer(o);
+    const attente = m => annoncer(m, { texte: '…', duree: 120000, faire: () => {} });
+    const nouvelle = nouvelleCle(), d = await deriver(nouvelle), empreinte = await preparerClef(d.clef);
+    attente('Déménagement vers le nouveau lien…');
+    let fini = false;
+    try {
+      // jusqu'à trois passes : une valeur modifiée pendant le déménagement est reprise à la suivante
+      for (let passe = 0; passe < 3 && !fini; passe++) fini = await demenager(idStockage, d.id, empreinte, attente);
+    } catch (e) {
+      annoncer('Nouveau lien abandonné : ' + e.message + '. Rien n\'a été effacé ; l\'ancien lien reste valable.');
+      return;
+    }
+    // Message pour les appareils restés sur l'ancien lien (seulement à une place vide)
+    try {
+      const { valeur } = await lireAvecEtiquette(urlLieu(idStockage, ESPACE, '1'));
+      if (valeur === null) {
+        await ecrireValeur(urlLieu(idStockage, ESPACE, '1'), await versServeur('Ce bloc-notes a déménagé vers un nouveau lien secret. '
+          + 'Ouvrez le nouveau lien sur cet appareil (⚙ Réglages › Copier le lien, sur l\'appareil où il a été créé).'));
+        await ecrireValeur(urlLieu(idStockage, ESPACE, 'ordre'), JSON.stringify(['1']));
+      }
+    } catch {}
+    stock.ecrire('cle', nouvelle);
+    stock.ecrire('migre:' + nouvelle, '1');
+    const lien = location.origin + location.pathname + '#' + nouvelle;
+    await popup({
+      message: 'Nouveau lien secret créé 🔐' + (fini ? '' : ' (une modification faite pendant le déménagement est restée sur l\'ancien lien)')
+        + '. Gardez-en une copie et ouvrez-le sur chacun de vos autres appareils.',
+      valeurChamp: lien, fermable: false,
+      boutons: [{ texte: 'Copier et ouvrir', classe: 'principal', valeur: true }],
     });
-    lireNoms();
-    lienAvecCopie('Chiffrement activé 🔐. Voici le nouveau lien secret : ouvrez-le sur vos autres appareils (sans lui, ils afficheront les pièces chiffrées comme 🔒) et gardez-en une copie.');
+    await copier(lien);
+    location.href = lien;
+    location.reload();
   }
 
   document.getElementById('reglages').onclick = async () => {
     const r = await popup({
       message: `Note ${window.VERSION_NOTE}${ESPACE ? ' (page de test)' : ''} — Lien secret de ce bloc-notes, à ouvrir sur vos autres appareils. Toute personne qui l'a peut lire et modifier les notes. `
-        + `Place occupée${ESPACE ? ' (page de test)' : ''} : ≈ ${enKo(placeOccupee())} (1 Go gratuit pour toute la base). ${clef ? 'Chiffré 🔐' : 'Non chiffré'}.`,
+        + `Tout est chiffré 🔐 avec une clé tirée de ce lien, que Google ne voit jamais. Place occupée${ESPACE ? ' (page de test)' : ''} : ≈ ${enKo(placeOccupee())} (1 Go gratuit pour toute la base).`,
       valeurChamp: lienSecret(),
       boutons: [
         { texte: `Thème : ${{ auto: 'auto', clair: 'clair', sombre: 'sombre' }[themeActuel()]}`, valeur: 'theme' },
-        { texte: clef ? 'Chiffrement 🔐' : 'Activer le chiffrement', valeur: 'chiffrement' },
+        { texte: 'Nouveau lien secret', valeur: 'nouveau-lien' },
         { texte: 'Charger la dernière version', valeur: 'version' },
         { texte: 'Supprimer images et fichiers', classe: 'danger', valeur: 'images' },
         { texte: 'Tout effacer', classe: 'danger', valeur: 'tout' },
@@ -2910,7 +3068,7 @@
       ],
     });
     if (r.valeur === 'lien') { await copier(lienSecret()); annoncer('Lien copié ✓'); return; }
-    if (r.valeur === 'chiffrement') return reglerChiffrement();
+    if (r.valeur === 'nouveau-lien') return nouveauLien();
     if (r.valeur === 'version') return chargerDerniereVersion();
     if (r.valeur === 'theme') {
       const t = await popup({

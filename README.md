@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.3.2** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
+**Version actuelle : v1.4** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
 d'elle-même : quand une version plus récente est publiée, elle se recharge en arrière-plan ou au
 retour sur l'appli (si rien n'attend d'être envoyé), sinon un message propose « Recharger ».
 ⚙ Réglages › **Charger la dernière version** force la mise à jour (caches de l'appli et des pièces
@@ -79,15 +79,13 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
   un **double appui** efface tout de suite ; dans les deux cas, **Annuler** (5 s) rend tout.
 - **Croix** sur chaque vignette ou carte : supprime l'image ou le fichier tout de suite (Annuler pendant 5 s).
 - **Fenêtres** : Annuler en rouge juste avant OK (bleu).
-- **Chiffrement** (AES-GCM 256 bits) des notes, des noms d'onglets et des pièces jointes (contenu,
-  nom, vignette) avec une clé ajoutée au lien secret (`#clé.cléDeChiffrement`), jamais envoyée au
-  serveur. ⚙ Réglages › **Activer le chiffrement**, sur un seul appareil (notes et noms existants
-  rechiffrés aussitôt ; pièces jointes déjà envoyées laissées en clair), puis ouvrir le nouveau lien
-  sur les autres. Sans la clé, un appareil affiche 🔒 (note en lecture seule, rien n'est envoyé).
-  Un nouveau bloc-notes est chiffré d'emblée. Seul l'ordre des onglets reste en clair. Une note
-  chiffrée tient en ~700 000 caractères. **Gardez une copie du lien complet** : sans lui, ce qui est
-  chiffré est perdu.
-- **Réglages ⚙** : version, place occupée (estimation), thème (auto, clair, sombre), lien secret, chiffrement, **Supprimer images et fichiers**
+- **Chiffrement, toujours actif** (AES-GCM 256 bits) : notes, noms d'onglets et pièces jointes (contenu,
+  nom, vignette) sont chiffrés avec une clé tirée du lien secret ; seul l'ordre des onglets reste en
+  clair. Rien à activer : tout appareil qui a le lien lit tout.
+- **Nouveau lien secret** (⚙ Réglages) : tout est déplacé vers un nouveau lien, rechiffré et vérifié ;
+  l'ancien lien ne mène plus qu'à un message « ce bloc-notes a déménagé ». À ouvrir ensuite sur
+  chacun de ses appareils.
+- **Réglages ⚙** : version, place occupée (estimation), thème (auto, clair, sombre), lien secret, nouveau lien secret, charger la dernière version, **Supprimer images et fichiers**
   (tous, texte conservé), **Tout effacer** (notes, noms, images et fichiers du bloc-notes).
 
 Un texte collé n'est jamais interprété (les lignes `* `, `- `, `1.` d'un code collé restent
@@ -106,8 +104,18 @@ intactes), y compris avec les claviers qui envoient un collage ligne par ligne.
 
 Au premier lancement, l'appli propose de créer un bloc-notes : une clé aléatoire est générée
 et placée dans l'adresse (`…/note/#clé`). ⚙ Réglages affiche ce lien, à ouvrir sur les autres
-appareils (ou à coller dans la fenêtre d'accueil). Sans la clé, impossible de lire les notes :
-les règles Firebase interdisent de lister la base.
+appareils (ou à coller dans la fenêtre d'accueil).
+
+La clé ne quitte jamais l'appareil (la partie d'une adresse après `#` n'est pas envoyée au serveur).
+Firebase ne voit que deux empreintes SHA-256 de la clé, différentes : l'une sert d'emplacement des
+données (`notes/<empreinte>/…`), l'autre de clé de chiffrement. Sans le lien, impossible de trouver
+les notes (les règles Firebase interdisent de lister la base) ni de les lire.
+
+**Migration v1.4** : au premier lancement de la v1.4, les données de l'ancienne adresse (la clé en
+clair) sont copiées à la nouvelle, chiffrées, relues et vérifiées, puis effacées de l'ancienne
+(seulement si elles n'ont pas changé entre-temps). En cas de doute, rien n'est effacé et l'appli
+réessaie au lancement suivant ; une note écrite pendant ce temps par un appareil pas encore à jour
+est reprise dans un onglet « (récup.) ».
 
 ⚠️ Toute personne qui possède le lien peut lire et modifier les notes : ne le partagez pas.
 
