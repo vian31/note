@@ -129,5 +129,15 @@ les règles Firebase interdisent de lister la base.
   des pièces jointes `i1…`, ordre des onglets `ordre` ; contenus des pièces jointes
   `images/<clé>/<id>/<morceau>`. Sur un bloc-notes entier, seule la
   suppression est autorisée.
+- **Page de test (v1.3)** :
+  - **Long texte collé → fichier `.txt`** : à partir de 10 000 caractères, un collage (Ctrl+V ou
+    Coller) devient un fichier joint (`code.txt`, `log.txt` ou `texte.txt`) au lieu d'entrer dans la
+    note ; « Dans la note » (6 s) le remet dans la note. Les fichiers texte de cette taille ne sont plus
+    inclus dans Copier : Partager (Partager tout sur téléphone) ou Télécharger puis le joindre dans
+    Claude. Raison : le presse-papiers du téléphone ou le champ de message coupent les longs collages
+    (vers 20 000 caractères), pas un fichier joint.
+  - **Compression** (gzip) des fichiers texte dans Firebase : 4 à 10 fois moins de place et de
+    transfert ; le fichier rendu reste un `.txt` ordinaire.
+  - Copier indique le nombre de lignes et la taille copiées.
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
