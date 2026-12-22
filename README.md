@@ -134,32 +134,6 @@ est reprise dans un onglet « (récup.) ».
   onglet (vignettes, noms, tailles) est synchronisé ; les contenus sont téléchargés une fois puis
   gardés sur l'appareil (les archives seulement à l'ouverture).
 
-## Claude via GitHub (page de test)
-
-Le bouton **✦** (en haut, page de test seulement) envoie le texte de l'onglet à Claude sans passer
-par claude.ai : il devient un ticket GitHub `[Note] …` commençant par `@claude`, le workflow
-`.github/workflows/claude.yml` lance Claude (Claude Code GitHub Action), qui répond en commentaire ;
-✦ clignote pendant l'attente (1 à 3 min), puis « Lire » affiche la réponse (Copier, Insérer dans la
-note en `<reponse>…</reponse>`, ou l'ouvrir sur GitHub). Chaque onglet a sa conversation : **Continuer**
-ajoute un commentaire au même ticket (Claude relit le fil, n'envoyez que la suite), **Nouvelle
-conversation** en ouvre un autre. Les pièces jointes ne sont pas envoyées.
-
-⚠ Dans un dépôt **public** (comme celui-ci), les tickets sont visibles par tout le monde : rien de
-confidentiel, ou utilisez un dépôt privé (le dépôt se règle dans ✦ › GitHub…, avec le workflow copié dedans).
-
-Mise en route, une fois (les étapes 1 et 2 passent par des sites Anthropic : à faire hors du réseau
-qui les bloque) :
-1. Installer l'appli GitHub **Claude** sur le dépôt : <https://github.com/apps/claude>.
-2. Sur un ordinateur avec Claude Code, `claude setup-token` (abonnement Pro ou Max) ; copier le jeton
-   dans GitHub › dépôt › Settings › Secrets and variables › Actions › New repository secret, nommé
-   `CLAUDE_CODE_OAUTH_TOKEN`.
-3. Créer un jeton GitHub « fine-grained » (Settings › Developer settings › Personal access tokens),
-   limité au dépôt, permission **Issues : Read and write** ; le coller dans ✦ › Configurer. Il reste
-   sur l'appareil (jamais dans Firebase).
-
-Seul le propriétaire du dépôt déclenche Claude. Chaque réponse compte dans les limites de
-l'abonnement Claude, comme une session Claude Code.
-
 ## Technique
 
 - **Éditeur** : [CodeMirror 6](https://codemirror.net) (licence MIT, voir
