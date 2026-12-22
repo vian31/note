@@ -117,6 +117,12 @@
   }
   #nouvel-onglet:hover { background: var(--appui); }
   #onglets .espace { flex: 1 1 0; }
+  #onglets #claude { flex: none; align-self: center; border: 0; background: none; padding: 4px 6px; font-size: 18px; color: #d97757; }
+  #onglets #claude.attente { animation: clignote 1.2s ease-in-out infinite; }
+  #onglets #claude.reponse::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 2px; border-radius: 50%; background: var(--accent); vertical-align: top; }
+  @keyframes clignote { 50% { opacity: .3; } }
+  #popup.long { max-width: 640px; }
+  #popup.long p { white-space: pre-wrap; max-height: 60vh; overflow: auto; font-size: 15px; }
   #onglets #reglages { flex: none; align-self: center; border: 0; background: none; padding: 4px 6px; font-size: 18px; }
   #onglets #etat { align-self: center; }
   /* Zone de saisie : éditeur CodeMirror (le code s'y affiche plus petit, en police à chasse fixe) */
@@ -277,6 +283,7 @@
   <div id="liste-onglets" role="tablist" aria-label="Onglets"></div>
   <button id="nouvel-onglet" title="Nouvel onglet" aria-label="Nouvel onglet">+</button>
   <span class="espace"></span>
+  <button id="claude" title="Envoyer cet onglet à Claude (via GitHub)" aria-label="Claude">✦</button>
   <button id="reglages" title="Réglages : version, thème, lien secret, nettoyage" aria-label="Réglages">⚙</button>
   <span id="etat" title="Synchronisation"></span>
 </div>
@@ -3097,6 +3104,162 @@
     } catch {
       annoncer('Échec : réseau, ou règles Firebase pas encore mises à jour');
     }
+  };
+
+  // ---- ✦ Claude via GitHub ----
+  // Le texte de l'onglet (nettoyé comme par Copier) part en ticket GitHub avec « @claude » ; le
+  // workflow .github/workflows/claude.yml lance Claude, qui répond en commentaire. Chaque onglet a
+  // sa conversation (un ticket), qu'on peut recommencer. Jeton GitHub et dépôt restent sur cet
+  // appareil (jamais dans Firebase). Les pièces jointes ne sont pas envoyées.
+  const API_GH = 'https://api.github.com';
+  const boutonClaude = document.getElementById('claude');
+  const ghDepot = () => stock.lire('gh-depot') || 'vian31/note';
+  const ghJeton = () => stock.lire('gh-jeton') || '';
+  const cleTicket = o => 'gh-ticket:' + ESPACE + o.numero;
+  let attenteClaude = null, derniereReponse = null;
+
+  async function gh(chemin, options = {}) {
+    const r = await fetch(API_GH + chemin, {
+      ...options,
+      headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + ghJeton(), ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+    });
+    if (!r.ok) {
+      const m = r.status === 401 ? 'jeton GitHub refusé ou expiré' : r.status === 403 || r.status === 404 ? 'accès au dépôt refusé (droits du jeton ?)' : 'erreur GitHub ' + r.status;
+      throw new Error(m);
+    }
+    return r.json();
+  }
+
+  async function reglerGitHub() {
+    const d = await popup({
+      message: 'Dépôt GitHub où Claude est installé (propriétaire/nom). ⚠ Dans un dépôt public, tout ce que vous envoyez est visible par tout le monde : préférez un dépôt privé.',
+      valeurChamp: ghDepot(),
+      boutons: [{ texte: 'Annuler', classe: 'annuler', valeur: false }, { texte: 'Suivant', classe: 'principal', valeur: true }],
+    });
+    if (!d.valeur) return false;
+    if (!/^[\w.-]+\/[\w.-]+$/.test(d.champ)) { annoncer('Format attendu : propriétaire/nom'); return false; }
+    const j = await popup({
+      message: 'Jeton GitHub « fine-grained » limité à ce dépôt, permission Issues : Read and write (github.com › Settings › Developer settings › Personal access tokens). Il reste sur cet appareil.',
+      valeurChamp: ghJeton(),
+      boutons: [{ texte: 'Annuler', classe: 'annuler', valeur: false }, { texte: 'Enregistrer', classe: 'principal', valeur: true }],
+    });
+    if (!j.valeur) return false;
+    if (!j.champ) { annoncer('Jeton manquant'); return false; }
+    stock.ecrire('gh-depot', d.champ);
+    stock.ecrire('gh-jeton', j.champ);
+    try { await gh(`/repos/${d.champ}`); annoncer('GitHub configuré ✓'); return true; }
+    catch (e) { annoncer('Enregistré, mais ' + e.message); return false; }
+  }
+
+  function majBoutonClaude() {
+    boutonClaude.classList.toggle('attente', !!attenteClaude);
+    boutonClaude.classList.toggle('reponse', !attenteClaude && !!derniereReponse && !derniereReponse.vue);
+  }
+
+  // Réponse de Claude : le commentaire de suivi du bot, une fois marqué terminé (« Claude finished… »)
+  const BOT = c => c.user && c.user.type === 'Bot';
+  function texteReponse(corps) {
+    const morceaux = corps.split(/\n-{3,}\n/);
+    return (morceaux.length > 1 ? morceaux.slice(1).join('\n---\n') : corps).replace(/<img[^>]*>/g, '').trim();
+  }
+
+  async function attendreClaude(depot, numero, depuis) {
+    const fin = Date.now() + 20 * 60000;
+    attenteClaude = { depot, numero };
+    majBoutonClaude();
+    try {
+      while (Date.now() < fin) {
+        await new Promise(ok => setTimeout(ok, 15000));
+        const comms = await gh(`/repos/${depot}/issues/${numero}/comments?since=${encodeURIComponent(depuis)}&per_page=100`);
+        const c = comms.filter(BOT).filter(c => c.updated_at > depuis && /Claude (finished|encountered an error)/i.test(c.body)).pop();
+        if (c) {
+          derniereReponse = { texte: texteReponse(c.body), url: c.html_url, erreur: /encountered an error/i.test(c.body) };
+          annoncer(derniereReponse.erreur ? 'Claude a rencontré une erreur' : 'Réponse de Claude reçue', { texte: 'Lire', duree: 15000, faire: lireReponse });
+          return;
+        }
+      }
+      annoncer('Pas de réponse de Claude après 20 min (voir le ticket sur GitHub)');
+    } catch (e) {
+      annoncer('Suivi de la réponse interrompu : ' + e.message);
+    } finally {
+      attenteClaude = null;
+      majBoutonClaude();
+    }
+  }
+
+  async function lireReponse() {
+    if (!derniereReponse) return;
+    derniereReponse.vue = true;
+    majBoutonClaude();
+    const pop = document.getElementById('popup');
+    pop.classList.add('long');
+    const r = await popup({
+      message: derniereReponse.texte || '(réponse vide)',
+      boutons: [
+        { texte: 'GitHub', valeur: 'github', faire: () => open(derniereReponse.url, '_blank', 'noopener') },
+        { texte: 'Insérer', valeur: 'inserer' },
+        { texte: 'Fermer', classe: 'annuler', valeur: false },
+        { texte: 'Copier', classe: 'principal', valeur: 'copier' },
+      ],
+    });
+    pop.classList.remove('long');
+    if (r.valeur === 'copier') { await copier(derniereReponse.texte); annoncer('Réponse copiée ✓'); }
+    if (r.valeur === 'inserer') {
+      const fin = note.value.length;
+      remplacer(fin, fin, (note.value.trim() ? '\n\n' : '') + '<reponse>\n' + derniereReponse.texte + '\n</reponse>\n');
+    }
+  }
+
+  async function envoyerAClaude(o, nouvelle) {
+    const { texte } = nettoyer(note.value);
+    if (!texte) { annoncer('Onglet vide : rien à envoyer'); return; }
+    const depot = ghDepot();
+    let numero = nouvelle ? null : +stock.lire(cleTicket(o)) || null;
+    const corps = '@claude\n\n' + texte;
+    annoncer('Envoi à Claude…');
+    try {
+      let depuis;
+      if (numero) {
+        const c = await gh(`/repos/${depot}/issues/${numero}/comments`, { method: 'POST', body: JSON.stringify({ body: corps }) });
+        depuis = c.created_at;
+      } else {
+        const t = await gh(`/repos/${depot}/issues`, { method: 'POST', body: JSON.stringify({ title: '[Note] ' + titre(o).slice(0, 80), body: corps }) });
+        numero = t.number;
+        depuis = t.created_at;
+        stock.ecrire(cleTicket(o), String(numero));
+      }
+      annoncer('Envoyé ✓ Claude répond en 1 à 3 min (✦ clignote en attendant)');
+      attendreClaude(depot, numero, depuis);
+    } catch (e) {
+      annoncer('Envoi impossible : ' + e.message);
+    }
+  }
+
+  boutonClaude.onclick = async () => {
+    if (!ghJeton()) {
+      const r = await popup({
+        message: 'Envoyer vos notes à Claude via GitHub : le texte de l\'onglet devient un ticket « @claude » sur votre dépôt, et la réponse de Claude revient ici. '
+          + 'Il faut le workflow Claude dans le dépôt (voir README) et un jeton GitHub.',
+        boutons: [{ texte: 'Annuler', classe: 'annuler', valeur: false }, { texte: 'Configurer', classe: 'principal', valeur: true }],
+      });
+      if (r.valeur) await reglerGitHub();
+      return;
+    }
+    const o = actif, ticket = +stock.lire(cleTicket(o)) || null;
+    const r = await popup({
+      message: (attenteClaude ? '⏳ Claude prépare une réponse… ' : '')
+        + `Envoyer le texte de cet onglet à Claude (dépôt ${ghDepot()}${ticket ? `, conversation n° ${ticket}` : ''}) ? Les pièces jointes ne sont pas envoyées.`,
+      boutons: [
+        ...(derniereReponse ? [{ texte: 'Dernière réponse', valeur: 'lire' }] : []),
+        ...(ticket ? [{ texte: 'Nouvelle conversation', valeur: 'nouvelle' }] : []),
+        { texte: 'GitHub…', valeur: 'reglages' },
+        { texte: 'Annuler', classe: 'annuler', valeur: false },
+        { texte: ticket ? 'Continuer' : 'Envoyer', classe: 'principal', valeur: 'envoyer' },
+      ],
+    });
+    if (r.valeur === 'lire') return lireReponse();
+    if (r.valeur === 'reglages') return reglerGitHub();
+    if (r.valeur === 'envoyer' || r.valeur === 'nouvelle') return envoyerAClaude(o, r.valeur === 'nouvelle');
   };
 
   onglets.forEach(telechargerPieces);
