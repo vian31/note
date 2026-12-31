@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.5.2 (test)</title>
+<title>Note v1.5.3 (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.5.2';
+  window.VERSION_NOTE = 'v1.5.3';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -273,12 +273,18 @@
     position: relative; display: flex; align-items: center; gap: 6px; margin: 4px 0; padding: 6px;
     border: 1px solid var(--bord); border-radius: 12px; background: var(--fond);
   }
-  .piece .ouvrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; text-align: left; }
+  .piece .ouvrir { flex: none; display: flex; padding: 0; border: 0; background: transparent; }
   .piece .apercu { flex: none; position: relative; width: 52px; height: 52px; border-radius: 9px; overflow: hidden; background: var(--bouton); display: grid; place-items: center; font-size: 24px; }
   .piece .apercu img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .piece .textes { min-width: 0; display: flex; flex-direction: column; }
-  .piece .nom { font-weight: 650; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .piece .taille { font-size: 13px; color: var(--doux); white-space: nowrap; }
+  .piece .textes { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding-left: 4px; }
+  .piece .nom { max-width: 100%; font-weight: 650; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 5px; }
+  .piece .nom.renommable { cursor: text; }
+  .piece .nom.renommable:hover { text-decoration: underline dotted var(--doux); text-underline-offset: 3px; }
+  .piece .renommer {
+    width: 100%; min-width: 0; padding: 2px 6px; margin: -3px 0 -1px -7px; font: 650 15px system-ui, sans-serif;
+    border: 1px solid var(--accent); border-radius: 7px; background: var(--fond); color: var(--texte); outline: none;
+  }
+  .piece .taille { font-size: 13px; color: var(--doux); white-space: nowrap; cursor: pointer; }
   .piece .action { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; font-size: 17px; color: var(--doux); }
   .piece .action:hover { background: var(--appui); color: var(--texte); }
   .piece .action.supprimer:hover { color: var(--danger); }
@@ -2477,7 +2483,7 @@
       const base = { id: x.id, n: x.n, t: x.t, c: x.c };
       try {
         const d = await dechiffrerDescription(x.e, x.c);
-        const ouverte = { ...base, f: d.f, o: d.o, b: d.b, w: d.w, h: d.h, mini: d.mini, s: d.s, z: d.z };
+        const ouverte = { ...base, f: d.f, o: d.o, b: d.b, w: d.w, h: d.h, mini: d.mini, s: d.s, z: d.z, nom: typeof d.nom === 'string' ? d.nom.slice(0, 120) : undefined };
         Object.keys(ouverte).forEach(k => ouverte[k] === undefined && delete ouverte[k]);
         if (descriptionValide(ouverte)) return ouverte;
       } catch {}
@@ -2618,7 +2624,7 @@
     const charge = z ? await chiffrer(joindre([2], await compresser(p.donnees)), empreinte)
       : await chiffrerContenu(p.donnees, estTexte, empreinte);
     const description = p.f ? { f: p.f, o: p.o, s: charge.length, ...(p.b ? { b: 1 } : {}), ...(z ? { z: 1 } : {}) }
-      : { w: p.w, h: p.h, mini: p.mini, o: p.donnees.length, s: charge.length };
+      : { w: p.w, h: p.h, mini: p.mini, o: p.donnees.length, s: charge.length, ...(p.nom ? { nom: p.nom } : {}) };
     return { charge, description, empreinte };
   }
   // Entrée d'index d'une pièce préparée (description chiffrée)
@@ -2697,8 +2703,13 @@
   const piecesVisibles = o => pieces(o).map(x => x.statut ? x : { ...x, statut: 'ok' }).filter(x => !o.masquees.has(x.id));
   // Nom de fichier d'une image (les images n'ont pas de nom) : image-1.webp, image-2.jpeg…
   const extensionImage = d => (/^data:image\/(\w+)/.exec(d || '') || [, 'webp'])[1].replace('jpeg', 'jpg');
-  const nomImage = (o, x) => `image-${pieces(o).filter(y => !y.f && !y.verrou).findIndex(y => y.id === x.id) + 1}.${extensionImage(contenus.get(x.id))}`;
+  const numeroImage = (o, x) => pieces(o).filter(y => !y.f && !y.verrou).findIndex(y => y.id === x.id) + 1;
+  const nomAffiche = (o, x) => x.verrou ? 'Pièce chiffrée' : x.f || x.nom || `Image ${numeroImage(o, x)}`;
+  const nomImage = (o, x) => (x.nom ? x.nom.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\.(webp|jpe?g|png|gif)$/i, '').trim() : '') + ''
+    || `image-${numeroImage(o, x)}`;
+  const nomImageFichier = (o, x) => `${nomImage(o, x)}.${extensionImage(contenus.get(x.id))}`;
 
+  let pieceEnEdition = null; // nom de pièce en cours de modification : la liste n'est pas redessinée
   function afficherPieces() {
     const o = actif, liste = piecesVisibles(o);
     // Pastille du bouton 📎 : nombre de pièces ; gris animé pendant un envoi, rouge en cas d'échec
@@ -2718,6 +2729,7 @@
       majTitres();
       return;
     }
+    if (pieceEnEdition && liste.some(x => x.id === pieceEnEdition)) { majTitres(); return; }
     listePieces.replaceChildren(...liste.map(x => {
       const li = document.createElement('li'), quoi = x.f || x.verrou ? 'le fichier' : 'l\'image';
       li.className = 'piece ' + (x.statut === 'ok' ? '' : x.statut === 'erreur' ? 'erreur' : 'envoi');
@@ -2729,18 +2741,29 @@
       ap.className = 'apercu';
       if (x.mini) { const img = document.createElement('img'); img.src = x.mini; img.alt = ''; ap.append(img); }
       else ap.textContent = x.verrou ? '🔒' : iconeDe(x);
-      const textes = document.createElement('span'), nom = document.createElement('span'), taille = document.createElement('span');
+      const textes = document.createElement('div'), nom = document.createElement('span'), taille = document.createElement('span');
       textes.className = 'textes';
       nom.className = 'nom';
-      nom.textContent = x.verrou ? 'Pièce chiffrée' : x.f || `Image ${pieces(o).filter(y => !y.f && !y.verrou).findIndex(y => y.id === x.id) + 1}`;
+      nom.textContent = nomAffiche(o, x);
+      // Toucher le nom : le renommer (pièce déjà envoyée seulement)
+      const renommable = !x.verrou && x.statut === 'ok' && o.distantes.some(y => y.id === x.id);
+      if (renommable) {
+        nom.classList.add('renommable');
+        nom.title = 'Toucher pour renommer';
+        nom.setAttribute('role', 'button');
+        nom.tabIndex = 0;
+        nom.onclick = () => editerNomPiece(o, x, nom);
+        nom.onkeydown = e => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editerNomPiece(o, x, nom); } };
+      }
       taille.className = 'taille';
       taille.textContent = x.verrou ? 'clé absente' : x.statut === 'erreur' ? 'envoi impossible · toucher pour réessayer'
         : x.statut !== 'ok' ? (x.progres !== undefined ? `envoi ${x.progres} %` : 'envoi…')
         : x.f ? enKo(x.o) : [x.w && `${x.w}×${x.h}`, x.o && enKo(Math.round(x.o * 3 / 4))].filter(Boolean).join(' · ');
       textes.append(nom, taille);
-      b.append(ap, textes);
+      b.append(ap);
       b.onclick = () => x.statut === 'erreur' ? televerser(o, x) : x.verrou ? expliquerVerrou() : x.f ? ouvrirFichier(o, x.id) : ouvrirImage(o, x.id);
-      li.append(b);
+      taille.onclick = b.onclick;
+      li.append(b, textes);
       if (!x.verrou) {
         const t = document.createElement('button');
         t.className = 'action';
@@ -2762,6 +2785,73 @@
     majTitres();
   }
 
+  // ---- Renommer une pièce jointe : sur place, enregistré tout seul (pause de frappe, Entrée, ou en quittant le champ) ----
+  // Le nom est dans la description chiffrée de la pièce (index de l'onglet). Fichier binaire (PDF, zip…) :
+  // son extension est gardée (elle dit comment l'ouvrir). Image : nom sans extension (ajoutée au téléchargement).
+  const extensionDe = n => (/\.[a-z0-9]{1,8}$/i.exec(n) || [''])[0];
+  function nomValide(x, saisi) {
+    let n = saisi.replace(/[\u0000-\u001f\\/]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!n) return null;
+    if (x.f && x.b) { const ext = extensionDe(x.f); if (ext && extensionDe(n).toLowerCase() !== ext.toLowerCase()) n = (n + ext).slice(-150); }
+    if (x.f && !x.b && !extensionDe(n)) n += extensionDe(x.f); // fichier texte : .txt, .json… si aucune extension
+    return n;
+  }
+  async function renommerPiece(o, x, saisi) {
+    const nouveau = nomValide(x, saisi);
+    if (!nouveau || nouveau === (x.f || x.nom)) return false;
+    const cles = ['f', 'o', 'b', 'w', 'h', 'mini', 's', 'z', 'nom'], d = {};
+    cles.forEach(k => { if (x[k] !== undefined) d[k] = x[k]; });
+    if (x.f) d.f = nouveau; else d.nom = nouveau;
+    const e = x.c ? await chiffrerDescription(d, x.c) : null; // même clé que le contenu de la pièce
+    await modifierIndex(o, liste => liste.map(y => y.id !== x.id ? y : e ? { ...y, e } : { ...y, ...(x.f ? { f: nouveau } : { nom: nouveau }) }));
+    return true;
+  }
+  function editerNomPiece(o, x, span) {
+    if (pieceEnEdition) return;
+    pieceEnEdition = x.id;
+    const champ = document.createElement('input');
+    champ.className = 'renommer';
+    champ.value = x.f || x.nom || '';
+    champ.placeholder = nomAffiche(o, x);
+    champ.maxLength = 120;
+    champ.enterKeyHint = 'done';
+    champ.setAttribute('aria-label', 'Nom de la pièce jointe');
+    span.replaceWith(champ);
+    champ.focus();
+    // le nom sans l'extension est sélectionné (comme dans un explorateur de fichiers)
+    const ext = x.f ? extensionDe(x.f) : '';
+    champ.setSelectionRange(0, champ.value.length - (ext && champ.value.endsWith(ext) ? ext.length : 0));
+    let minuteur = null, envoi = Promise.resolve(), dernier = champ.value;
+    const enregistrer = () => {
+      clearTimeout(minuteur);
+      const v = champ.value;
+      if (v === dernier || !nomValide(x, v)) return envoi;
+      dernier = v;
+      envoi = envoi.then(async () => {
+        const courant = pieces(o).find(y => y.id === x.id) || x; // entrée à jour (après un renommage précédent)
+        try { if (await renommerPiece(o, courant, v)) annoncer('Nom enregistré ✓'); }
+        catch { annoncer('Renommage impossible (réseau) : réessayer'); }
+      });
+      return envoi;
+    };
+    champ.oninput = () => { clearTimeout(minuteur); minuteur = setTimeout(enregistrer, 1000); };
+    let fini = false;
+    const finir = async garder => {
+      if (fini) return;
+      fini = true;
+      clearTimeout(minuteur);
+      if (garder) await enregistrer();
+      pieceEnEdition = null;
+      afficherPieces();
+    };
+    champ.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); finir(true); }
+      if (e.key === 'Escape') { e.preventDefault(); finir(dernier !== (x.f || x.nom || '')); }
+    };
+    champ.onblur = () => finir(true);
+  }
+
   // ---- Télécharger : une pièce, toutes l'une après l'autre, ou une seule archive .zip ----
   // Contenu d'une pièce (téléchargé d'abord s'il n'est pas encore sur l'appareil)
   async function contenuPiece(o, x) {
@@ -2772,7 +2862,7 @@
   async function fichierPiece(o, x) {
     const contenu = await contenuPiece(o, x);
     if (contenu === undefined) return null;
-    if (!x.f) { const blob = await versBlob(contenu); return new File([blob], nomImage(o, x), { type: blob.type }); }
+    if (!x.f) { const blob = await versBlob(contenu); return new File([blob], nomImageFichier(o, x), { type: blob.type }); }
     return x.b ? fichierBinaire(x, contenu) : fichierDe(x, contenu);
   }
   async function telechargerPiece(o, x) {

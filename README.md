@@ -147,7 +147,7 @@ est reprise dans un onglet « (récup.) ».
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
 
-## Page de test : v1.5.2 (en essai)
+## Page de test : v1.5.3 (en essai)
 
 - **Nouveau look** : couleurs plus franches (bleu vif, rouge, vert), coins arrondis, ombres légères ;
   thèmes clair et sombre.
@@ -166,6 +166,11 @@ est reprise dans un onglet « (récup.) ».
   - **🗜 Archive .zip** : une seule archive avec la note (`<titre>.md`) et toutes ses pièces jointes
     (images en `image-1.webp`…). Les fichiers déjà compressés (images, PDF, archives, Office) sont
     rangés tels quels, le texte est compressé.
+  - **Renommer** : toucher le nom d'une pièce (une fois envoyée) le rend modifiable ; enregistré tout
+    seul (1 s après la dernière frappe, Entrée, ou en quittant le champ ; Échap annule), sur tous les
+    appareils. Le nom sans l'extension est sélectionné ; un PDF, une archive… gardent leur extension ;
+    une image prend son nom au téléchargement (`Capture écran.webp`). Toucher la vignette ou la taille
+    ouvre la pièce.
   - La visionneuse d'image a aussi un bouton **Télécharger**.
 - **Mise en forme** (bouton **Aa**, menu repliable, état mémorisé) : **G** gras `**…**`, *I* italique
   `*…*`, ~~S~~ barré `~~…~~`, code dans la ligne `` `…` `` autour de la sélection, ou du mot au curseur
