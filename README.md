@@ -141,11 +141,30 @@ est reprise dans un onglet « (récup.) ».
   (rien à autoriser sur un proxy). Ctrl+Z ne défait jamais une modification venue d'un autre
   appareil ; historique par onglet.
 - **Règles Firebase** (`database.rules.json`) : notes `notes/<clé>/{1…10}`, noms `n1…`, index
-  des pièces jointes `i1…`, ordre des onglets `ordre` ; contenus des pièces jointes
+  des pièces jointes `i1…`, ordre des onglets `ordre`, groupes d'onglets `groupes` (chiffrés) ; contenus des pièces jointes
   `images/<clé>/<id>/<morceau>`. Sur un bloc-notes entier, seule la
   suppression est autorisée.
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
+
+## En essai sur la page de test (v1.5.7) : groupes d'onglets
+
+⚠️ Pour synchroniser les groupes, republier les règles Firebase (`database.rules.json`, nouvelles clés
+`groupes` et `tgroupes`) ; sans cela, les groupes restent sur l'appareil (un message le signale).
+
+- **Créer** : clic droit sur un onglet (PC), appui long sur un onglet ou sur une note de la barre
+  latérale ☰ (téléphone) → **＋ Nouveau groupe** (nom facultatif, couleur choisie automatiquement).
+  Le même menu ajoute la note à un groupe existant, la déplace vers un autre, ou la retire du groupe.
+- **Étiquette de couleur** devant les notes du groupe (PC) ; dans la barre latérale, un en-tête et un
+  trait de couleur. Toucher l'étiquette **replie** le groupe (ses notes cachées, leur nombre affiché ;
+  la note affichée reste visible) ou le déplie. Replié ou non : propre à chaque appareil.
+- **Menu du groupe** (clic droit ou appui long sur l'étiquette, ⋯ dans la barre latérale) : nom,
+  9 couleurs, replier, **＋ Nouvelle note dans le groupe**, **Dissocier** (les notes restent),
+  **Fermer le groupe** (ferme ses notes ; Annuler pendant 5 s rend notes et groupe).
+- **Glisser** une note entre deux notes d'un groupe, ou juste après son étiquette, l'y fait entrer ;
+  la glisser hors du groupe l'en fait sortir. Les notes d'un groupe restent côte à côte.
+- Synchronisés (envois conditionnels, rejoués en cas de conflit) et **chiffrés** comme les noms ;
+  suivent un « Nouveau lien secret ». Fermer une note la retire de son groupe (Annuler l'y remet).
 
 ## Nouveautés v1.5 (v1.5.6)
 
