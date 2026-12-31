@@ -146,3 +146,32 @@ est reprise dans un onglet « (récup.) ».
   suppression est autorisée.
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
+
+## Page de test : v1.5 (en essai)
+
+- **Nouveau look** : couleurs plus franches (bleu vif, rouge, vert), coins arrondis, ombres légères ;
+  thèmes clair et sombre.
+- **Champ Titre** en haut de la note : son contenu est le nom de la note (synchronisé, chiffré) ; vide,
+  la première ligne sert de titre (affichée en pâle). Entrée passe au texte. Une nouvelle note commence
+  par son titre. Toucher l'onglet affiché (PC) place le curseur dans le titre.
+- **Barre latérale des notes** (téléphone, bouton ☰ en haut à gauche, avec le nombre de notes) : titres
+  en entier sur deux lignes, début de la note et nombre de pièces jointes, **+ Nouvelle note**, × pour
+  fermer (Annuler pendant 5 s), poignée ⋮⋮ pour déplacer (sans appui long). Sur PC, les onglets restent.
+- **Panneau des pièces jointes** (bouton 📎 en haut à droite, avec leur nombre ; gris animé pendant un
+  envoi, rouge en cas d'échec) : remplace la bande de vignettes sous la note. Chaque pièce : aperçu,
+  nom, taille, ⬇ Télécharger, × Supprimer ; toucher pour l'ouvrir (comme avant). Sur un très grand
+  écran (≥ 1280 px), le panneau se range à droite de la note.
+  - **⬇ Un par un** : chaque pièce est téléchargée l'une après l'autre (le navigateur peut demander
+    d'autoriser plusieurs téléchargements).
+  - **🗜 Archive .zip** : une seule archive avec la note (`<titre>.md`) et toutes ses pièces jointes
+    (images en `image-1.webp`…). Les fichiers déjà compressés (images, PDF, archives, Office) sont
+    rangés tels quels, le texte est compressé.
+  - La visionneuse d'image a aussi un bouton **Télécharger**.
+- **Mise en forme** (bouton **Aa**, menu repliable, état mémorisé) : **G** gras `**…**`, *I* italique
+  `*…*`, ~~S~~ barré `~~…~~`, code dans la ligne `` `…` `` autour de la sélection, ou du mot au curseur
+  (un second appui retire les signes) ; **H** titre `## ` (encore : `### `, puis rien) ; **❝** citation
+  `> `. Raccourcis Ctrl+B et Ctrl+I. Comme dans WhatsApp, le texte est mis en forme et les signes
+  restent visibles en pâle ; c'est du Markdown, que Claude comprend tel quel (copié sans changement).
+- **Insérer** (`<> Insérer`) : réunit les anciens boutons Balise et Modèle dans une seule fenêtre
+  (balise suggérée ou tapée, retirer la balise, ou modèle de prompt).
+
