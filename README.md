@@ -147,7 +147,7 @@ est reprise dans un onglet « (récup.) ».
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
 
-## Page de test : v1.5 (en essai)
+## Page de test : v1.5.1 (en essai)
 
 - **Nouveau look** : couleurs plus franches (bleu vif, rouge, vert), coins arrondis, ombres légères ;
   thèmes clair et sombre.
@@ -170,7 +170,10 @@ est reprise dans un onglet « (récup.) ».
 - **Mise en forme** (bouton **Aa**, menu repliable, état mémorisé) : **G** gras `**…**`, *I* italique
   `*…*`, ~~S~~ barré `~~…~~`, code dans la ligne `` `…` `` autour de la sélection, ou du mot au curseur
   (un second appui retire les signes) ; **H** titre `## ` (encore : `### `, puis rien) ; **❝** citation
-  `> `. Raccourcis Ctrl+B et Ctrl+I. Comme dans WhatsApp, le texte est mis en forme et les signes
+  `> `. Raccourcis Ctrl+B et Ctrl+I. Au clavier, les titres se règlent comme les listes : **Tab** passe
+  au niveau suivant (`##` → `###` → `####`), **Maj+Tab** remonte (pas au-dessus de `##`) ; sur une
+  ligne vide juste sous un titre, Tab crée un sous-titre (`## Contexte`, Entrée, Tab → `### `) ;
+  Entrée sur un titre vide le retire ; Retour arrière juste après `### ` remonte d'un niveau. Comme dans WhatsApp, le texte est mis en forme et les signes
   restent visibles en pâle ; c'est du Markdown, que Claude comprend tel quel (copié sans changement).
 - **Insérer** (`<> Insérer`) : réunit les anciens boutons Balise et Modèle dans une seule fenêtre
   (balise suggérée ou tapée, retirer la balise, ou modèle de prompt).
