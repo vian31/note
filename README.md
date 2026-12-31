@@ -147,7 +147,7 @@ est reprise dans un onglet « (récup.) ».
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
 
-## Page de test : v1.5.1 (en essai)
+## Page de test : v1.5.2 (en essai)
 
 - **Nouveau look** : couleurs plus franches (bleu vif, rouge, vert), coins arrondis, ombres légères ;
   thèmes clair et sombre.
@@ -175,6 +175,11 @@ est reprise dans un onglet « (récup.) ».
   ligne vide juste sous un titre, Tab crée un sous-titre (`## Contexte`, Entrée, Tab → `### `) ;
   Entrée sur un titre vide le retire ; Retour arrière juste après `### ` remonte d'un niveau. Comme dans WhatsApp, le texte est mis en forme et les signes
   restent visibles en pâle ; c'est du Markdown, que Claude comprend tel quel (copié sans changement).
+- **Couleurs des titres** : titre (`#`, `##`) en bleu, sous-titre (`###`) en orange, niveaux suivants en gris.
+- **Majuscule automatique** : partout après le `## ` d'un titre ; sur PC (où le navigateur n'en met
+  pas), aussi en début de ligne (après une puce, un numéro ou `> `), après `. ! ?` suivis d'une espace
+  (sauf abréviations : etc., ex., cf., M.…) et à la première lettre du champ Titre. Jamais dans le
+  code ni dans un texte collé. Ctrl+Z juste après la majuscule la retire.
 - **Insérer** (`<> Insérer`) : réunit les anciens boutons Balise et Modèle dans une seule fenêtre
   (balise suggérée ou tapée, retirer la balise, ou modèle de prompt).
 

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.5.1 (test)</title>
+<title>Note v1.5.2 (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.5.1';
+  window.VERSION_NOTE = 'v1.5.2';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -48,7 +48,7 @@
     --fond: #ffffff; --texte: #0b1220; --doux: #5b6478; --bord: #e1e5ee; --bouton: #f0f2f8; --bord-bouton: #d6dbe7; --appui: #e2e7f2; --voile: rgba(9,14,28,.45);
     --accent: #2f54ff; --accent-doux: #e8edff; --sur-accent: #fff; --danger: #e11d48; --ok: #16a34a;
     --code: #f3f6fc; --code-cloture: #e8edf7; --code-bord: #6b84b3; --exterieur: #e9edf5; --barre: #eef1f8; --code-texte: #0b6e8f; --code-balise: #7b879d;
-    --tag-fond: #f6f1ff; --tag-bord: #9b6bff; --tag-texte: #6d28d9;
+    --tag-fond: #f6f1ff; --tag-bord: #9b6bff; --tag-texte: #6d28d9; --titre1: #2f54ff; --titre2: #e8590c;
     --ombre: 0 10px 30px rgba(15,23,42,.16); --rayon: 12px;
   }
   /* Thème : automatique (réglage du téléphone / PC), ou forcé dans ⚙ Réglages */
@@ -58,7 +58,7 @@
       --fond: #0e1219; --texte: #eef1f7; --doux: #98a2b8; --bord: #252c3a; --bouton: #1b2130; --bord-bouton: #313a4d; --appui: #2a3245; --voile: rgba(0,0,0,.6);
       --accent: #5b7bff; --accent-doux: #1d2648; --sur-accent: #fff; --danger: #fb4d6d; --ok: #22c55e;
       --code: #151b26; --code-cloture: #1c2331; --code-bord: #5774a8; --exterieur: #07090d; --barre: #141924; --code-texte: #6fd0f0; --code-balise: #6f7b91;
-      --tag-fond: #1f1830; --tag-bord: #8b5cf6; --tag-texte: #c4a5ff;
+      --tag-fond: #1f1830; --tag-bord: #8b5cf6; --tag-texte: #c4a5ff; --titre1: #7b93ff; --titre2: #ff9a4d;
       --ombre: 0 10px 30px rgba(0,0,0,.5);
     }
   }
@@ -67,7 +67,7 @@
     --fond: #0e1219; --texte: #eef1f7; --doux: #98a2b8; --bord: #252c3a; --bouton: #1b2130; --bord-bouton: #313a4d; --appui: #2a3245; --voile: rgba(0,0,0,.6);
     --accent: #5b7bff; --accent-doux: #1d2648; --sur-accent: #fff; --danger: #fb4d6d; --ok: #22c55e;
     --code: #151b26; --code-cloture: #1c2331; --code-bord: #5774a8; --exterieur: #07090d; --barre: #141924; --code-texte: #6fd0f0; --code-balise: #6f7b91;
-    --tag-fond: #1f1830; --tag-bord: #8b5cf6; --tag-texte: #c4a5ff;
+    --tag-fond: #1f1830; --tag-bord: #8b5cf6; --tag-texte: #c4a5ff; --titre1: #7b93ff; --titre2: #ff9a4d;
     --ombre: 0 10px 30px rgba(0,0,0,.5);
   }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fond); color: var(--texte); }
@@ -177,8 +177,11 @@
   #zone .cm-dans-balise { padding-left: 13px; border-left: 3px solid var(--tag-bord); background: var(--tag-fond); }
   #zone .cm-balise { color: var(--tag-texte); font-weight: 650; }
   #zone .cm-titre { font-weight: 750; letter-spacing: -.01em; }
-  #zone .cm-titre1 { font-size: 1.3em; }
-  #zone .cm-titre2 { font-size: 1.15em; }
+  /* Titre (# et ##) en bleu, sous-titre (###) en orange, niveaux suivants en gris */
+  #zone .cm-titre1 { font-size: 1.3em; color: var(--titre1); }
+  #zone .cm-titre2 { font-size: 1.15em; color: var(--titre1); }
+  #zone .cm-titre3 { font-size: 1.05em; color: var(--titre2); }
+  #zone .cm-titre4 { color: var(--doux); }
   #zone .cm-citation { padding-left: 13px; border-left: 3px solid var(--bord-bouton); color: var(--doux); }
   /* Mise en forme dans la ligne : **gras**, *italique*, ~~barré~~, `code` (les signes restent, en pâle) */
   #zone .cm-gras { font-weight: 750; }
@@ -375,7 +378,7 @@
     <div id="liste-onglets" role="tablist" aria-label="Onglets"></div>
     <button id="nouvel-onglet" title="Nouvelle note" aria-label="Nouvelle note">+</button>
   </div>
-  <input id="titre-note" type="text" placeholder="Titre" aria-label="Titre de la note" autocomplete="off" enterkeyhint="next" spellcheck="true" lang="fr">
+  <input id="titre-note" type="text" placeholder="Titre" aria-label="Titre de la note" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" spellcheck="true" lang="fr">
   <button id="bouton-pieces" class="icone" title="Pièces jointes" aria-label="Pièces jointes" aria-expanded="false">📎<span class="pastille" id="nb-pieces" hidden></span></button>
   <button id="reglages" class="icone" title="Réglages : version, thème, lien secret, nettoyage" aria-label="Réglages">⚙</button>
   <span id="etat" title="Synchronisation"></span>
@@ -508,7 +511,7 @@
     return a;
   }
   const CITATION = /^>\s?/;
-  const classeLigne = l => TITRE.test(l) ? 'cm-titre cm-titre' + Math.min(3, /^#+/.exec(l)[0].length) : CITATION.test(l) ? 'cm-citation' : '';
+  const classeLigne = l => TITRE.test(l) ? 'cm-titre cm-titre' + Math.min(4, /^#+/.exec(l)[0].length) : CITATION.test(l) ? 'cm-citation' : '';
   function decorerCode(state) {
     const { lignes, estCode } = analyse(state.doc);
     const classes = lignes.map((l, i) => estCode[i] ? (CLOTURE.test(l) ? 'cm-cloture' : 'cm-code') : classeLigne(l));
@@ -740,8 +743,46 @@
       if (u.transactions.some(t => t.isUserEvent('input.paste'))) setTimeout(sortirDesPlis, 0);
       if (!interne) noterSaisie();
       surSaisie.forEach(f => f());
+      // Majuscule automatique : sur ce qui vient d'être tapé (pas un collage), après la composition du clavier
+      if (u.transactions.some(t => t.isUserEvent('input.type')) && !u.view.composing) {
+        const zones = [];
+        u.changes.iterChangedRanges((a, b, de, a2) => { if (a2 - de >= 1 && a2 - de <= 2) zones.push([de, a2]); });
+        if (zones.length) setTimeout(() => majusculeAuto(zones), 0);
+      }
+    }),
+    EditorView.domEventHandlers({
+      compositionend: (e, v) => { setTimeout(() => { const h = v.state.selection.main.head; majusculeAuto([[v.state.doc.lineAt(h).from, h]]); }, 0); return false; },
     }),
   ];
+
+  // ---- Majuscule automatique en début de phrase ----
+  // Partout : après le « ## » d'un titre (le clavier du téléphone ne la met pas). Sur PC, où rien
+  // n'est automatique : aussi en début de ligne (après une puce, un numéro, « > »), et après . ! ?
+  // suivis d'une espace (sauf abréviations : etc., ex., cf., M.…). Hors code. Ctrl+Z juste après
+  // la retire (la lettre reste en minuscule).
+  const ABREVIATION = /(?:^|[\s(])(?:etc|ex|cf|env|pp?|fig|vol|av|apr|resp|vs|e\.g|i\.e|no|art|chap|max|min|approx|réf|tél|mme|mlle|dr|st|\p{L})\.[ \t]+$/iu;
+  function debutDePhrase(avant) {
+    if (/^#{1,6}[ \t]+$/.test(avant)) return true;
+    if (tactile) return false;
+    if ((avant.match(/`/g) || []).length % 2) return false; // dans un `code`
+    if (/^[ \t]*(?:>[ \t]*)?(?:(?:[-*+•–—▪◦‣·]|\d+[.)]|[a-zA-Z]\))[ \t]+)?$/.test(avant)) return true;
+    return /(?:^|[^.])[.!?][)"»”’]*[ \t]+$/.test(avant) && !ABREVIATION.test(avant);
+  }
+  function majusculeAuto(zones) {
+    if (noteVerrouillee || maintenant() < rafaleJusqua) return; // texte collé ligne par ligne : intouché
+    const doc = vue.state.doc, { estCode } = analyse(doc), changes = [];
+    for (const [a, b] of zones) {
+      for (let p = Math.max(0, a); p < Math.min(b, doc.length); p++) {
+        const c = doc.sliceString(p, p + 1), C = c.toUpperCase();
+        if (!/\p{Ll}/u.test(c) || C.length !== 1) continue;
+        const ligne = doc.lineAt(p);
+        if (estCode[ligne.number - 1] || !debutDePhrase(ligne.text.slice(0, p - ligne.from))) continue;
+        changes.push({ from: p, to: p + 1, insert: C });
+      }
+    }
+    // « input.majuscule » : une étape d'annulation à part (Ctrl+Z la retire seule)
+    if (changes.length) vue.dispatch({ changes, userEvent: 'input.majuscule' });
+  }
   // Saisie classique (contenteditable) plutôt que l'API EditContext de Chrome : après un changement
   // d'onglet (vue.setState), EditContext garde l'ancien texte et refuse ensuite toute frappe
   // (« Invalid change range ») dans un onglet plus court, vide par exemple
@@ -1637,8 +1678,11 @@
   }
   champTitre.maxLength = 80;
   champTitre.addEventListener('input', () => {
-    const o = actif, borne = bornerNom(champTitre.value);
-    if (borne !== champTitre.value) champTitre.value = borne;
+    const o = actif;
+    let borne = bornerNom(champTitre.value);
+    // PC : majuscule à la première lettre tapée (le clavier du téléphone la met lui-même)
+    if (!tactile && champTitre.selectionStart === 1 && /^\p{Ll}/u.test(borne) && borne[0].toUpperCase().length === 1) borne = borne[0].toUpperCase() + borne.slice(1);
+    if (borne !== champTitre.value) { const c = champTitre.selectionStart; champTitre.value = borne; champTitre.setSelectionRange(c, c); }
     const nom = borne.replace(/\s+/g, ' ').trim();
     if (nom !== o.nom) definirNom(o, nom, true);
     clearTimeout(minuteurNom);
