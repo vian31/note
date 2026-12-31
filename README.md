@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.5.3** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
+**Version actuelle : v1.5.4** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
 d'elle-même : quand une version plus récente est publiée, elle se recharge en arrière-plan ou au
 retour sur l'appli (si rien n'attend d'être envoyé), sinon un message propose « Recharger ».
 ⚙ Réglages › **Charger la dernière version** force la mise à jour (caches de l'appli et des pièces
@@ -85,7 +85,7 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
 - **Nouveau lien secret** (⚙ Réglages) : tout est déplacé vers un nouveau lien, rechiffré et vérifié ;
   l'ancien lien ne mène plus qu'à un message « ce bloc-notes a déménagé ». À ouvrir ensuite sur
   chacun de ses appareils.
-- **Réglages ⚙** : version, place occupée (estimation), thème (auto, clair, sombre), lien secret, nouveau lien secret, charger la dernière version, **Supprimer images et fichiers**
+- **Réglages ⚙** : version, place occupée (estimation), thème (auto, clair, sombre), lien secret, nouveau lien secret, **Exporter tout (.zip)** (copie de sécurité : un dossier par note, `01 - Titre/`, avec la note en `.md` et ses pièces jointes ; ne modifie rien), charger la dernière version, **Supprimer images et fichiers**
   (tous, texte conservé), **Tout effacer** (notes, noms, images et fichiers du bloc-notes).
 
 Un texte collé n'est jamais interprété (les lignes `* `, `- `, `1.` d'un code collé restent
@@ -147,7 +147,7 @@ est reprise dans un onglet « (récup.) ».
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
 
-## Nouveautés v1.5 (v1.5.3)
+## Nouveautés v1.5 (v1.5.4)
 
 - **Nouveau look** : couleurs plus franches (bleu vif, rouge, vert), coins arrondis, ombres légères ;
   thèmes clair et sombre.

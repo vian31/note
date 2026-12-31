@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.5.3 (test)</title>
+<title>Note v1.5.4 (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.5.3';
+  window.VERSION_NOTE = 'v1.5.4';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -2913,6 +2913,51 @@
     annoncer(`Archive téléchargée : ${fichiers.length} fichier${fichiers.length > 1 ? 's' : ''} · ${enKo(zip.size)}`
       + (rates ? ` · ${rates} pièce${rates > 1 ? 's' : ''} indisponible${rates > 1 ? 's' : ''} (réseau)` : ''));
   }
+  // ⚙ « Exporter tout (.zip) » : toutes les notes ouvertes, avec leurs pièces jointes, dans une seule
+  // archive : un dossier par note (« 01 - Titre/ ») contenant la note en .md et ses pièces jointes.
+  // Lecture seule : rien n'est modifié ni supprimé, ni ici ni sur le serveur.
+  async function exporterTout() {
+    const attente = m => annoncer(m, { texte: '…', duree: 120000, faire: () => {} });
+    attente('Export : lecture des notes…');
+    const fichiers = [], dossiers = new Set();
+    let notes = 0, nbPieces = 0, rates = 0, verrouillees = 0;
+    for (const [k, n] of ordre.slice().entries()) {
+      const o = parNom[n];
+      if (o !== actif) { try { await lire(o); } catch {} } // dernière version du serveur
+      try { await lireIndex(o); } catch {}
+      if (o.verrou) { verrouillees++; continue; }
+      const texte = o === actif ? note.value : o.texte, liste = aTelecharger(o);
+      if (!texte.trim() && !liste.length) continue; // note vide
+      let dossier = `${String(k + 1).padStart(2, '0')} - ${nomDeFichier(titre(o))}`;
+      for (let i = 2; dossiers.has(dossier.toLowerCase()); i++) dossier = `${String(k + 1).padStart(2, '0')} - ${nomDeFichier(titre(o))} ${i}`;
+      dossiers.add(dossier.toLowerCase());
+      const pris = new Set();
+      const unique = nom => {
+        let x = nom;
+        for (let i = 2; pris.has(x.toLowerCase()); i++) x = nom.replace(/(\.[^.]*)?$/, m => `-${i}${m}`);
+        pris.add(x.toLowerCase());
+        return x;
+      };
+      notes++;
+      if (texte.trim()) fichiers.push({ nom: `${dossier}/${unique(nomDeFichier(titre(o)) + '.md')}`, octets: new TextEncoder().encode(texte) });
+      for (const x of liste) {
+        attente(`Export : note ${k + 1}/${ordre.length} · ${++nbPieces} pièce${nbPieces > 1 ? 's' : ''} jointe${nbPieces > 1 ? 's' : ''}…`);
+        const f = await fichierPiece(o, x).catch(() => null);
+        if (!f) { rates++; continue; }
+        fichiers.push({ nom: `${dossier}/${unique(f.name)}`, octets: new Uint8Array(await f.arrayBuffer()) });
+      }
+    }
+    if (!fichiers.length) { annoncer('Rien à exporter : toutes les notes sont vides'); return; }
+    attente('Export : création de l\'archive…');
+    const zip = await creerZip(fichiers), d = new Date();
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    enregistrerFichier(new File([zip], `Notes ${date}${ESPACE ? ' (test)' : ''}.zip`, { type: 'application/zip' }));
+    const s = n => n > 1 ? 's' : '';
+    annoncer(`Export téléchargé : ${notes} note${s(notes)}, ${nbPieces - rates} pièce${s(nbPieces - rates)} jointe${s(nbPieces - rates)} · ${enKo(zip.size)}`
+      + (rates ? ` · ${rates} pièce${s(rates)} indisponible${s(rates)} (réseau) : réessayer` : '')
+      + (verrouillees ? ` · ${verrouillees} note${s(verrouillees)} chiffrée${s(verrouillees)} illisible${s(verrouillees)} ici` : ''));
+  }
+
   document.getElementById('p-un-par-un').onclick = toutTelechargerUnParUn;
   document.getElementById('p-archive').onclick = telechargerArchive;
   document.getElementById('p-ajouter').onclick = () => document.getElementById('choix-fichiers').click();
@@ -3802,6 +3847,7 @@
       boutons: [
         { texte: `Thème : ${{ auto: 'auto', clair: 'clair', sombre: 'sombre' }[themeActuel()]}`, valeur: 'theme' },
         { texte: 'Nouveau lien secret', valeur: 'nouveau-lien' },
+        { texte: 'Exporter tout (.zip)', valeur: 'export' },
         { texte: 'Charger la dernière version', valeur: 'version' },
         { texte: 'Supprimer images et fichiers', classe: 'danger', valeur: 'images' },
         { texte: 'Tout effacer', classe: 'danger', valeur: 'tout' },
@@ -3812,6 +3858,7 @@
     if (r.valeur === 'lien') { await copier(lienSecret()); annoncer('Lien copié ✓'); return; }
     if (r.valeur === 'nouveau-lien') return nouveauLien();
     if (r.valeur === 'version') return chargerDerniereVersion();
+    if (r.valeur === 'export') return exporterTout().catch(() => annoncer('Export impossible (mémoire ou réseau) : réessayer'));
     if (r.valeur === 'theme') {
       const t = await popup({
         message: 'Thème de l\'affichage (sur cet appareil)',
