@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.5.4</title>
+<title>Note v1.5.5</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.5.4';
+  window.VERSION_NOTE = 'v1.5.5';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -263,6 +263,8 @@
   .note-item .titre { font-weight: 650; font-size: 16px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
   .note-item[aria-current="true"] .titre { color: var(--accent); }
   .note-item .details { font-size: 13px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-item .exporter { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 17px; color: var(--doux); }
+  .note-item .exporter:hover { background: var(--appui); color: var(--accent); }
   .note-item .fermer { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 20px; color: var(--doux); }
   .note-item .fermer:hover { background: var(--appui); color: var(--danger); }
   .note-item.glisse { z-index: 2; background: var(--fond); box-shadow: var(--ombre); transition: none; }
@@ -1620,7 +1622,14 @@
     f.setAttribute('aria-label', 'Fermer la note « ' + titre(o) + ' »');
     f.hidden = ordre.length < 2;
     f.onclick = e => { e.stopPropagation(); fermerOnglet(o); };
-    li.append(p, textes, f);
+    const ex = document.createElement('button');
+    ex.className = 'exporter';
+    ex.textContent = '⬇';
+    ex.title = 'Exporter la note (.md, ou .zip avec ses pièces jointes)';
+    ex.setAttribute('aria-label', 'Exporter la note « ' + titre(o) + ' »');
+    ex.hidden = !!o.verrou;
+    ex.onclick = e => { e.stopPropagation(); exporterNote(o).catch(() => annoncer('Export impossible (mémoire ou réseau) : réessayer')); };
+    li.append(p, textes, ex, f);
     li.onclick = () => {
       if (aGlisse) return;
       if (o !== actif) choisir(o);
@@ -2889,19 +2898,28 @@
   }
   // Une seule archive .zip : la note (en .md, si elle n'est pas vide) et toutes ses pièces jointes
   const nomDeFichier = t => (t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'note');
-  async function telechargerArchive() {
-    const o = actif, liste = aTelecharger(o);
-    if (!liste.length) return;
+  // Exporter une note : en .md seule si elle n'a pas de pièce jointe, sinon une archive .zip avec la
+  // note (.md) et toutes ses pièces jointes. Lecture seule : rien n'est modifié.
+  async function exporterNote(o) {
+    if (o.verrou) { annoncer('Note chiffrée illisible sur cet appareil (clé absente)'); return; }
+    if (o !== actif) { try { await lire(o); } catch {} } // dernière version du serveur
+    try { await lireIndex(o); } catch {}
+    const liste = aTelecharger(o), texte = o === actif ? note.value : o.texte, nom = nomDeFichier(titre(o));
+    if (!liste.length) {
+      if (!texte.trim()) { annoncer('Note vide : rien à exporter'); return; }
+      enregistrerFichier(new File([texte], nom + '.md', { type: 'text/markdown' }));
+      annoncer(`Note exportée : ${nom}.md`);
+      return;
+    }
     annoncer(`Préparation de l'archive (${liste.length} pièce${liste.length > 1 ? 's' : ''})…`, { texte: '…', duree: 120000, faire: () => {} });
     const fichiers = [], pris = new Set();
-    const unique = nom => {
-      let n = nom;
-      for (let k = 2; pris.has(n.toLowerCase()); k++) n = nom.replace(/(\.[^.]*)?$/, m => `-${k}${m}`);
-      pris.add(n.toLowerCase());
-      return n;
+    const unique = n => {
+      let x = n;
+      for (let k = 2; pris.has(x.toLowerCase()); k++) x = n.replace(/(\.[^.]*)?$/, m => `-${k}${m}`);
+      pris.add(x.toLowerCase());
+      return x;
     };
-    const texte = o === actif ? note.value : o.texte;
-    if (texte.trim() && !o.verrou) fichiers.push({ nom: unique(nomDeFichier(titre(o)) + '.md'), octets: new TextEncoder().encode(texte) });
+    if (texte.trim()) fichiers.push({ nom: unique(nom + '.md'), octets: new TextEncoder().encode(texte) });
     let rates = 0;
     for (const x of liste) {
       const f = await fichierPiece(o, x).catch(() => null);
@@ -2909,10 +2927,11 @@
       fichiers.push({ nom: unique(f.name), octets: new Uint8Array(await f.arrayBuffer()) });
     }
     const zip = await creerZip(fichiers);
-    enregistrerFichier(new File([zip], nomDeFichier(titre(o)) + '.zip', { type: 'application/zip' }));
+    enregistrerFichier(new File([zip], nom + '.zip', { type: 'application/zip' }));
     annoncer(`Archive téléchargée : ${fichiers.length} fichier${fichiers.length > 1 ? 's' : ''} · ${enKo(zip.size)}`
       + (rates ? ` · ${rates} pièce${rates > 1 ? 's' : ''} indisponible${rates > 1 ? 's' : ''} (réseau)` : ''));
   }
+  const telechargerArchive = () => exporterNote(actif).catch(() => annoncer('Export impossible (mémoire ou réseau) : réessayer'));
   // ⚙ « Exporter tout (.zip) » : toutes les notes ouvertes, avec leurs pièces jointes, dans une seule
   // archive : un dossier par note (« 01 - Titre/ ») contenant la note en .md et ses pièces jointes.
   // Lecture seule : rien n'est modifié ni supprimé, ni ici ni sur le serveur.

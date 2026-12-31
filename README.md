@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.5.4** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
+**Version actuelle : v1.5.5** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
 d'elle-même : quand une version plus récente est publiée, elle se recharge en arrière-plan ou au
 retour sur l'appli (si rien n'attend d'être envoyé), sinon un message propose « Recharger ».
 ⚙ Réglages › **Charger la dernière version** force la mise à jour (caches de l'appli et des pièces
@@ -147,7 +147,7 @@ est reprise dans un onglet « (récup.) ».
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
 
-## Nouveautés v1.5 (v1.5.4)
+## Nouveautés v1.5 (v1.5.5)
 
 - **Nouveau look** : couleurs plus franches (bleu vif, rouge, vert), coins arrondis, ombres légères ;
   thèmes clair et sombre.
@@ -156,7 +156,8 @@ est reprise dans un onglet « (récup.) ».
   par son titre. Toucher l'onglet affiché (PC) place le curseur dans le titre.
 - **Barre latérale des notes** (téléphone, bouton ☰ en haut à gauche, avec le nombre de notes) : titres
   en entier sur deux lignes, début de la note et nombre de pièces jointes, **+ Nouvelle note**, × pour
-  fermer (Annuler pendant 5 s), poignée ⋮⋮ pour déplacer (sans appui long). Sur PC, les onglets restent.
+  fermer (Annuler pendant 5 s), poignée ⋮⋮ pour déplacer (sans appui long), ⬇ pour exporter la note
+  (en `.md`, ou en `.zip` avec ses pièces jointes ; sur PC : 🗜 Archive .zip du panneau 📎). Sur PC, les onglets restent.
 - **Panneau des pièces jointes** (bouton 📎 en haut à droite, avec leur nombre ; gris animé pendant un
   envoi, rouge en cas d'échec) : remplace la bande de vignettes sous la note. Chaque pièce : aperçu,
   nom, taille, ⬇ Télécharger, × Supprimer ; toucher pour l'ouvrir (comme avant). Sur un très grand
