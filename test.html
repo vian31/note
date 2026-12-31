@@ -389,7 +389,7 @@
     <button id="f-italique" class="format i" title="Italique : *texte*" aria-label="Italique">I</button>
     <button id="f-barre" class="format s" title="Barré : ~~texte~~" aria-label="Barré">S</button>
     <button id="f-code" class="format m" title="Code dans la ligne : `texte`" aria-label="Code dans la ligne">`a`</button>
-    <button id="f-titre" class="format" title="Titre : ## (encore : niveau suivant, puis aucun)" aria-label="Titre">H</button>
+    <button id="f-titre" class="format" title="Titre ## · 2e appui : sous-titre ### · 3e appui : retirer (au clavier : Tab / Maj+Tab changent le niveau)" aria-label="Titre">H</button>
     <button id="f-citation" class="format" title="Citation : > " aria-label="Citation">❝</button>
   </div>
   <div class="fmt">
@@ -2155,6 +2155,13 @@
       remplacer(pos, pos, '\n' + /^[ \t]*/.exec(lignes[i])[0].slice(0, col));
       return true;
     }
+    const t0 = TITRE_MARQUE.exec(lignes[i]);
+    if (t0 && !lignes[i].slice(t0[0].length).trim() && col >= t0[0].length) { // titre vide : retiré
+      lignes[i] = '';
+      const c = decalageDe(lignes, i, 0);
+      appliquer(lignes, c, c);
+      return true;
+    }
     remplacer(pos, pos, '\n');
     const m = LISTE.exec(lignes[i]);
     if (!m || col < m[0].length) return true;
@@ -2176,6 +2183,13 @@
     if (note.selectionStart !== note.selectionEnd) return false;
     const lignes = note.value.split('\n');
     const [i, col] = pointer(lignes, note.selectionStart);
+    const t = TITRE_MARQUE.exec(lignes[i]);
+    if (t && /\s$/.test(t[0]) && col === t[0].length && t[1].length > 2 && !blocsDeCode(lignes).estCode[i]) { // ### → ##
+      lignes[i] = lignes[i].slice(1);
+      const c = decalageDe(lignes, i, col - 1);
+      appliquer(lignes, c, c);
+      return true;
+    }
     const m = LISTE.exec(lignes[i]);
     if (!m || col !== m[0].length || blocsDeCode(lignes).estCode[i]) return false;
     if (m[1]) { lignes[i] = lignes[i].replace(MOINS_UN_RETRAIT, ''); normaliser(lignes, i, i); }
@@ -2186,11 +2200,43 @@
     return true;
   }
 
+  // ---- Titres au clavier, comme les listes ----
+  // Tab : titre de niveau suivant (## → ### → ####) ; Maj+Tab : niveau précédent (pas en dessous de ##).
+  // Tab sur une ligne vide juste sous un titre : sous-titre (« ## Contexte », Entrée, Tab → « ### »).
+  // Entrée sur un titre vide (« ## » seul) : le retire ; Retour arrière juste après « ### » : remonte d'un niveau.
+  const TITRE_MARQUE = /^(#{1,6})(?:[ \t]+|$)/, NIVEAU_TITRE_MAX = 4;
+  function niveauTitre(lignes, i0, i1, retirer) {
+    const titres = [];
+    for (let i = i0; i <= i1; i++) if (TITRE_MARQUE.test(lignes[i])) titres.push(i);
+    if (!titres.length) {
+      // ligne vide sous un titre : Tab en fait un sous-titre
+      const prec = i0 > 0 && TITRE_MARQUE.exec(lignes[i0 - 1]);
+      if (retirer || i0 !== i1 || lignes[i0].trim() || !prec) return false;
+      const n = Math.min(NIVEAU_TITRE_MAX, prec[1].length + 1);
+      lignes[i0] = '#'.repeat(n) + ' ';
+      appliquer(lignes, decalageDe(lignes, i0, n + 1), decalageDe(lignes, i0, n + 1));
+      return true;
+    }
+    const pos = note.selectionStart, [ic, col] = pointer(lignes, pos), avant = lignes.slice();
+    titres.forEach(i => {
+      const m = TITRE_MARQUE.exec(lignes[i]), n = m[1].length, corps = lignes[i].slice(m[0].length);
+      const nouveau = retirer ? Math.max(2, Math.min(n, NIVEAU_TITRE_MAX + 1) - 1) : Math.min(NIVEAU_TITRE_MAX, n + 1);
+      lignes[i] = '#'.repeat(nouveau) + ' ' + corps;
+    });
+    if (lignes.every((l, i) => l === avant[i])) return true; // déjà au niveau le plus haut ou le plus bas
+    if (note.selectionStart === note.selectionEnd) {
+      const c = decalageDe(lignes, ic, Math.max(0, lignes[ic].length - (avant[ic].length - col)));
+      appliquer(lignes, c, c);
+    } else appliquer(lignes, decalageDe(lignes, i0, 0), decalageDe(lignes, i1, lignes[i1].length));
+    return true;
+  }
+
   // Tab / Maj+Tab : décalent les éléments de liste, 2 espaces dans le code ; ailleurs, rôle normal
   function toucheTab(retirer) {
     const lignes = note.value.split('\n');
     const [i0] = pointer(lignes, note.selectionStart), [i1] = pointer(lignes, note.selectionEnd);
     if (blocsDeCode(lignes).estCode[i0]) { tabulerCode(lignes, i0, i1, retirer); return true; }
+    if (niveauTitre(lignes, i0, i1, retirer)) return true;
     if (!lignes.slice(i0, i1 + 1).some(l => LISTE.test(l))) return false;
     decaler(retirer ? -1 : 1);
     return true;
