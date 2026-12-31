@@ -86,14 +86,13 @@
   }
   .icone:hover { background: var(--appui); }
 
-  /* En-tête : onglets (grand écran) ou ☰ (téléphone), puis titre de la note, 📎, ⚙ et point d'état */
+  /* En-tête : ☰ (barre latérale des notes), titre de la note, 📎, ⚙ et point d'état */
   #entete {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "menu titre pieces reglages etat";
     align-items: center; gap: 2px; padding: max(6px, env(safe-area-inset-top)) 8px 6px 4px;
     background: var(--fond); border-bottom: 1px solid var(--bord);
   }
   #menu-notes { grid-area: menu; }
-  #onglets { grid-area: onglets; display: none; }
   #titre-note {
     grid-area: titre; min-width: 0; width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: 10px;
     background: transparent; color: var(--texte); font: 700 20px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: -.01em;
@@ -115,71 +114,12 @@
   #bouton-pieces.erreur .pastille { background: var(--danger); }
   @keyframes pulse { 50% { opacity: .45; } }
 
-  /* Onglets façon navigateur (grand écran) : barre teintée, onglet affiché relié au titre */
-  #onglets {
-    align-items: flex-end; gap: 2px; margin: calc(-1 * max(6px, env(safe-area-inset-top))) -8px 4px -4px;
-    padding: max(6px, env(safe-area-inset-top)) 8px 0 8px; background: var(--barre); border-bottom: 1px solid var(--bord);
-  }
-  #liste-onglets {
-    display: flex; align-items: flex-end; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden;
-    scrollbar-width: none; touch-action: pan-x;
-  }
-  #liste-onglets::-webkit-scrollbar { display: none; }
-  .onglet {
-    position: relative; flex: 0 1 auto; width: 160px; min-width: 52px; max-width: 230px; height: 38px;
-    display: flex; align-items: center; gap: 2px; padding: 0 4px 0 12px; margin-bottom: -1px;
-    border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0;
-    color: var(--texte); opacity: .6; cursor: pointer; user-select: none; -webkit-user-select: none;
-    -webkit-touch-callout: none; font-size: 15px;
-  }
-  .onglet::before { /* séparateur */
-    content: ''; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 1px; background: var(--bord-bouton);
-  }
-  .onglet:first-child::before, .onglet[aria-selected="true"]::before, .onglet[aria-selected="true"] + .onglet::before { display: none; }
-  .onglet[aria-selected="true"] {
-    flex: 0 0 auto; width: auto; max-width: 100%; opacity: 1; font-weight: 650; z-index: 1;
-    background: var(--fond); border-color: var(--bord); border-bottom: 1px solid var(--fond); height: 39px;
-    box-shadow: inset 0 3px 0 var(--accent);
-  }
-  .onglet:not([aria-selected="true"]):hover { background: var(--appui); opacity: .85; }
-  .onglet .titre { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .onglet .fermer {
-    flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent;
-    font-size: 17px; line-height: 1; opacity: .6; display: grid; place-items: center;
-  }
-  .onglet .fermer:hover { opacity: 1; background: var(--appui); }
-  @media (hover: hover) { .onglet:not([aria-selected="true"]):not(:hover) .fermer { visibility: hidden; } }
-  /* Onglet inactif étroit : pas de ×, pour qu'un clic au milieu ne le ferme pas (comme Chrome) */
-  .onglet:not([aria-selected="true"]) { container-type: inline-size; }
-  @container (max-width: 100px) { .onglet .fermer { display: none; } }
-  @media (hover: none) { .onglet:not([aria-selected="true"]) .fermer { display: none; } }
-  .onglet.glisse { z-index: 2; opacity: .9; box-shadow: 0 4px 14px rgba(0,0,0,.25); background: var(--fond); transition: none; }
-  /* Groupes d'onglets : une étiquette de couleur devant les onglets du groupe (toucher : replier / déplier) */
+  /* Groupes de notes : couleurs */
   .c-gris { --g: #6b7280; } .c-bleu { --g: #2f6bff; } .c-rouge { --g: #e5484d; } .c-jaune { --g: #d39e00; }
   .c-vert { --g: #1f9d55; } .c-rose { --g: #e93d82; } .c-violet { --g: #8e4ec6; } .c-cyan { --g: #0894b3; } .c-orange { --g: #f76b15; }
-  .groupe-puce {
-    flex: none; align-self: center; display: flex; align-items: center; gap: 5px; max-width: 150px; height: 26px;
-    margin: 0 3px 4px 6px; padding: 0 10px; border-radius: 13px; background: var(--g); color: #fff;
-    font: 650 13px/26px system-ui, sans-serif; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-  }
-  .groupe-puce .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .groupe-puce.sans-nom { width: 18px; padding: 0; justify-content: center; }
-  .groupe-puce .nb { opacity: .85; font-weight: 600; }
-  .groupe-puce:hover { filter: brightness(1.08); }
-  .groupe-puce.replie { opacity: .85; }
-  .onglet.dans-groupe::after {
-    content: ''; position: absolute; left: 6px; right: 6px; bottom: 1px; height: 3px; border-radius: 2px; background: var(--g);
-  }
-  .onglet.dans-groupe[aria-selected="true"] { box-shadow: inset 0 3px 0 var(--g); }
-  .onglet.dans-groupe[aria-selected="true"]::after { display: none; }
   #popup button.couleur { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--g); border: 3px solid transparent; }
   #popup button.couleur.choisie { border-color: var(--texte); }
   #popup .avec-pastille::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--g); }
-  #nouvel-onglet {
-    flex: none; align-self: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
-    background: transparent; font-size: 22px; line-height: 1; margin: 0 2px 2px;
-  }
-  #nouvel-onglet:hover { background: var(--appui); }
 
   /* Zone de saisie : éditeur CodeMirror (le code s'y affiche plus petit, en police à chasse fixe) */
   #zone { position: relative; flex: 1; min-height: 0; }
@@ -334,7 +274,7 @@
   .piece.erreur .taille { color: var(--danger); }
   @keyframes tourne { to { transform: rotate(360deg); } }
 
-  /* Grand écran (PC) : colonne centrée façon feuille, onglets en haut, boutons à leur taille naturelle */
+  /* Grand écran (PC) : colonne centrée façon feuille, boutons à leur taille naturelle */
   @media (min-width: 700px) {
     html, body { background: var(--exterieur); }
     #entete, #zone, #verrou, nav {
@@ -419,10 +359,6 @@
 <body>
 <header id="entete">
   <button id="menu-notes" class="icone" title="Notes" aria-label="Notes" aria-expanded="false">☰<span class="pastille" id="nb-notes" hidden></span></button>
-  <div id="onglets">
-    <div id="liste-onglets" role="tablist" aria-label="Onglets"></div>
-    <button id="nouvel-onglet" title="Nouvelle note" aria-label="Nouvelle note">+</button>
-  </div>
   <input id="titre-note" type="text" placeholder="Titre" aria-label="Titre de la note" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" spellcheck="true" lang="fr">
   <button id="bouton-pieces" class="icone" title="Pièces jointes" aria-label="Pièces jointes" aria-expanded="false">📎<span class="pastille" id="nb-pieces" hidden></span></button>
   <button id="reglages" class="icone" title="Réglages : version, thème, lien secret, nettoyage" aria-label="Réglages">⚙</button>
@@ -1616,7 +1552,6 @@
   // ---- Onglets, comme dans un navigateur (grand écran) ; barre latérale des notes (téléphone) ----
   // Ouvrir (+), fermer (×, Annuler pendant 5 s), glisser pour réordonner.
   // Titre : le champ Titre en haut de la note (nom synchronisé), sinon la première ligne de la note.
-  const listeOnglets = document.getElementById('liste-onglets');
   const listeNotes = document.getElementById('liste-notes');
   const champTitre = document.getElementById('titre-note');
   let edition = false, glisse = null, aGlisse = false;
@@ -1638,41 +1573,6 @@
     const n = nbPiecesDe(o), lignes = o.texte ? o.texte.split('\n').length : 0;
     const debut = o.nom ? titreAuto(o) : '';
     return [n && `📎 ${n}`, debut || (lignes ? `${lignes} ligne${lignes > 1 ? 's' : ''}` : 'Vide')].filter(Boolean).join(' · ');
-  }
-
-  function creerOnglet(o) {
-    const t = document.createElement('div');
-    t.className = 'onglet';
-    t.setAttribute('role', 'tab');
-    t.setAttribute('aria-selected', o === actif);
-    t.dataset.n = o.numero;
-    marquerGroupe(t, o);
-    t.tabIndex = o === actif ? 0 : -1;
-    t.title = o === actif ? `${titre(o)} — toucher pour modifier le titre` : titre(o);
-    const s = document.createElement('span');
-    s.className = 'titre';
-    s.textContent = titre(o);
-    const f = document.createElement('button');
-    f.className = 'fermer';
-    f.textContent = '×';
-    f.title = 'Fermer la note';
-    f.setAttribute('aria-label', 'Fermer la note');
-    f.tabIndex = -1;
-    f.hidden = ordre.length < 2;
-    f.addEventListener('pointerdown', e => e.stopPropagation());
-    f.addEventListener('mousedown', e => e.preventDefault());
-    f.onclick = e => { e.stopPropagation(); fermerOnglet(o); };
-    t.append(s, f);
-    t.addEventListener('pointerdown', debutGlisser);
-    t.addEventListener('mousedown', e => e.preventDefault()); // garder le focus dans la note
-    // Clic droit : menu de la note (groupes) ; au doigt, appui long sans bouger (sinon : glisser)
-    t.addEventListener('contextmenu', e => { e.preventDefault(); if (dernierPointeur === 'mouse') menuNote(o); });
-    t.onclick = () => {
-      if (aGlisse) return;
-      if (o !== actif) choisir(o); else editerTitre();
-    };
-    t.onkeydown = e => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editerTitre(); } };
-    return t;
   }
 
   // Une note dans la barre latérale : poignée (glisser), titre en entier (2 lignes), détails, ×
@@ -1725,45 +1625,27 @@
 
   function afficherOnglets() {
     if (glisse || edition) return;
-    // Étiquette du groupe devant ses notes ; groupe replié : seule la note affichée reste visible
-    const barre = [], liste = [];
+    // En-tête du groupe devant ses notes ; groupe replié : seule la note affichée reste visible
+    const liste = [];
     let courant = null;
     for (const n of ordreAffiche()) {
       const g = groupeDe(n);
-      if (g && g !== courant) { barre.push(creerPuce(g)); liste.push(creerEnteteGroupe(g)); }
+      if (g && g !== courant) liste.push(creerEnteteGroupe(g));
       courant = g;
       if (g && replies.has(g.id) && n !== actif.numero) continue;
-      barre.push(creerOnglet(parNom[n]));
       liste.push(creerItemNote(parNom[n]));
     }
-    listeOnglets.replaceChildren(...barre);
     listeNotes.replaceChildren(...liste);
     const plein = ordre.length >= MAX_ONGLETS;
-    document.getElementById('nouvel-onglet').hidden = plein;
     document.getElementById('ajout-note').hidden = plein;
     document.getElementById('compte-notes').textContent = `${ordre.length}/${MAX_ONGLETS}`;
     const nb = document.getElementById('nb-notes');
     nb.textContent = ordre.length;
     nb.hidden = ordre.length < 2;
     majChampTitre();
-    montrerOngletActif();
-  }
-  // La barre défile pour montrer l'onglet affiché en entier
-  function montrerOngletActif() {
-    requestAnimationFrame(() => {
-      const t = listeOnglets.querySelector('[aria-selected="true"]');
-      if (!t) return;
-      const g = t.offsetLeft - listeOnglets.offsetLeft, d = g + t.offsetWidth;
-      if (g < listeOnglets.scrollLeft) listeOnglets.scrollLeft = g;
-      else if (d > listeOnglets.scrollLeft + listeOnglets.clientWidth) listeOnglets.scrollLeft = d - listeOnglets.clientWidth;
-    });
   }
   // Titres seulement (pendant la frappe, à la réception d'un texte ou d'un nom)
   function majTitres() {
-    listeOnglets.querySelectorAll('.onglet').forEach(t => {
-      const o = parNom[t.dataset.n], s = t.querySelector('.titre');
-      if (s && s.textContent !== titre(o)) { s.textContent = titre(o); t.title = titre(o); }
-    });
     listeNotes.querySelectorAll('.note-item').forEach(li => {
       const o = parNom[li.dataset.n], t = li.querySelector('.titre'), d = li.querySelector('.details');
       if (t.textContent !== titre(o)) t.textContent = titre(o);
@@ -1812,60 +1694,6 @@
     champTitre.focus();
     champTitre.select();
   }
-
-  // ---- Glisser pour réordonner ----
-  // Souris : on attrape et on déplace. Doigt : appui long (0,35 s), puis on glisse ;
-  // sans appui long, le doigt fait défiler les onglets.
-  function debutGlisser(e) {
-    if (e.button > 0 || ordre.length < 2) return;
-    const t = e.currentTarget, x0 = e.clientX, y0 = e.clientY, souris = e.pointerType === 'mouse';
-    let enCours = false, minuteur = null, deplace = false;
-    const demarrer = () => {
-      enCours = true;
-      glisse = { t, prise: x0 - t.getBoundingClientRect().left };
-      t.classList.add('glisse');
-      try { t.setPointerCapture(e.pointerId); } catch {}
-      navigator.vibrate?.(15);
-    };
-    if (!souris) minuteur = setTimeout(demarrer, 350);
-    const bouger = ev => {
-      if (!enCours) {
-        const d = Math.hypot(ev.clientX - x0, ev.clientY - y0);
-        if (!souris) { if (d > 8) arreter(); return; } // c'est un défilement
-        if (Math.abs(ev.clientX - x0) < 6) return;
-        demarrer();
-      }
-      ev.preventDefault();
-      if (Math.abs(ev.clientX - x0) > 8) deplace = true;
-      const freres = [...listeOnglets.children], i = freres.indexOf(t), avant = freres[i - 1], apres = freres[i + 1];
-      const milieu = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
-      if (apres && ev.clientX > milieu(apres)) listeOnglets.insertBefore(apres, t);
-      else if (avant && ev.clientX < milieu(avant)) listeOnglets.insertBefore(t, avant);
-      t.style.transform = '';
-      t.style.transform = `translateX(${ev.clientX - glisse.prise - t.getBoundingClientRect().left}px)`;
-    };
-    const arreter = () => {
-      clearTimeout(minuteur);
-      removeEventListener('pointermove', bouger);
-      removeEventListener('pointerup', finir);
-      removeEventListener('pointercancel', finir);
-    };
-    const finir = () => {
-      arreter();
-      if (!enCours) return;
-      t.classList.remove('glisse');
-      t.style.transform = '';
-      glisse = null;
-      aGlisse = true;
-      setTimeout(() => { aGlisse = false; }, 60);
-      if (!souris && !deplace) { afficherOnglets(); avalerClic(); menuNote(parNom[t.dataset.n]); return; } // appui long sans bouger
-      finGlisse(listeOnglets, t);
-    };
-    addEventListener('pointermove', bouger, { passive: false });
-    addEventListener('pointerup', finir);
-    addEventListener('pointercancel', finir);
-  }
-  listeOnglets.addEventListener('touchmove', e => { if (glisse) e.preventDefault(); }, { passive: false });
 
   // Barre latérale : la poignée ⋮⋮ déplace la note (souris ou doigt, sans appui long)
   function glisserNote(e) {
@@ -2001,11 +1829,11 @@
     if (l && l.length && l.join() !== ordre.join()) enregistrerOrdre(l);
   }
 
-  // ---- Groupes d'onglets (comme dans Chrome) ----
-  // Étiquette de couleur devant les notes du groupe : toucher pour replier / déplier ; clic droit ou
+  // ---- Groupes de notes (comme les groupes d'onglets de Chrome), dans la barre latérale ----
+  // En-tête de couleur devant les notes du groupe : toucher pour replier / déplier ; ⋯, clic droit ou
   // appui long pour renommer, changer de couleur, ajouter une note, dissocier, fermer le groupe.
   // Clic droit ou appui long sur une note : nouveau groupe, ajouter à un groupe, retirer du groupe.
-  // Glisser une note entre deux notes d'un groupe (ou juste après son étiquette) l'y fait entrer ;
+  // Glisser une note entre deux notes d'un groupe (ou juste sous son en-tête) l'y fait entrer ;
   // la glisser hors du groupe l'en fait sortir.
   const NOMS_COULEURS = { bleu: 'bleu', rouge: 'rouge', jaune: 'jaune', vert: 'vert', rose: 'rose', violet: 'violet', cyan: 'cyan', orange: 'orange', gris: 'gris' };
   const groupeDe = n => groupes.find(g => g.notes.includes(n)) || null;
@@ -2079,38 +1907,6 @@
     afficherOnglets();
   }
 
-  // Étiquette dans la barre d'onglets
-  function creerPuce(g) {
-    const replie = replies.has(g.id), nb = membres(g).length;
-    const d = document.createElement('div');
-    d.className = `groupe-puce c-${g.couleur}` + (replie ? ' replie' : '') + (!g.nom && !replie ? ' sans-nom' : '');
-    d.dataset.g = g.id;
-    d.setAttribute('role', 'button');
-    d.setAttribute('aria-expanded', !replie);
-    d.tabIndex = 0;
-    d.title = `${g.nom || 'Groupe ' + NOMS_COULEURS[g.couleur]} · ${nb} note${nb > 1 ? 's' : ''} — toucher : ${replie ? 'déplier' : 'replier'} ; clic droit ou appui long : renommer, couleur…`;
-    d.setAttribute('aria-label', d.title);
-    if (g.nom) {
-      const s = document.createElement('span');
-      s.className = 'nom';
-      s.textContent = g.nom;
-      d.append(s);
-    }
-    if (replie) {
-      const s = document.createElement('span');
-      s.className = 'nb';
-      s.textContent = nb;
-      d.append(s);
-    }
-    d.addEventListener('mousedown', e => e.preventDefault()); // garder le focus dans la note
-    d.onclick = () => basculerRepli(g.id);
-    d.onkeydown = e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); basculerRepli(g.id); }
-      if (e.key === 'F2' || e.key === 'ContextMenu') { e.preventDefault(); menuGroupe(g.id); }
-    };
-    surAppuiLong(d, () => menuGroupe(g.id));
-    return d;
-  }
   // En-tête du groupe dans la liste des notes (téléphone)
   function creerEnteteGroupe(g) {
     const replie = replies.has(g.id), nb = membres(g).length;
@@ -2402,8 +2198,6 @@
     choisir(o);
     champTitre.focus(); // une nouvelle note commence par son titre (Entrée : passer au texte)
   }
-  document.getElementById('nouvel-onglet').addEventListener('mousedown', e => e.preventDefault());
-  document.getElementById('nouvel-onglet').onclick = nouvelOnglet;
   document.getElementById('ajout-note').onclick = () => { nouvelOnglet(); if (!large.matches) basculerPanneau(panneauNotes, false); };
 
   function fermerOnglet(o) {

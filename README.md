@@ -149,8 +149,8 @@ est reprise dans un onglet « (récup.) ».
 
 ## En essai sur la page de test (v1.5.7) : notes à gauche sur PC, groupes d'onglets
 
-- **Sur PC, les notes sont dans la barre latérale de gauche**, comme sur téléphone (plus d'onglets en
-  haut) : rangée à côté de la note, sans voile, ouverte par défaut ; **☰** ou **×** la masque ou la
+- **Sur PC, les notes sont dans la barre latérale de gauche**, comme sur téléphone ; la barre d'onglets
+  du haut est supprimée, il ne reste que **☰** à gauche du titre de la note : rangée à côté de la note, sans voile, ouverte par défaut ; **☰** ou **×** la masque ou la
   rouvre (choix mémorisé sur l'appareil). Choisir ou créer une note ne la ferme pas. Sur un très grand
   écran, le panneau 📎 peut rester ouvert à droite en même temps.
 
