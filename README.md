@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.5.6** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
+**Version actuelle : v1.5.7** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
 d'elle-même : quand une version plus récente est publiée, elle se recharge en arrière-plan ou au
 retour sur l'appli (si rien n'attend d'être envoyé), sinon un message propose « Recharger ».
 ⚙ Réglages › **Charger la dernière version** force la mise à jour (caches de l'appli et des pièces
@@ -17,9 +17,10 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
 
 ## Utilisation
 
-- **Notes**, jusqu'à 10 : sur PC, en onglets façon navigateur (**+** pour ouvrir, **×** pour fermer,
-  Annuler pendant 5 s, glisser pour réordonner) ; sur téléphone, dans la barre latérale **☰** (voir
-  « Nouveautés v1.5 » plus bas). Ordre synchronisé entre appareils.
+- **Notes**, jusqu'à 10, dans la barre latérale **☰** (à gauche, rangée à côté de la note sur PC) :
+  **+ Nouvelle note**, **×** pour fermer (Annuler pendant 5 s), poignée ⋮⋮ pour réordonner, rangées
+  en **groupes** de couleur si on le souhaite (voir « Nouveautés v1.5.7 » plus bas). Ordre et groupes
+  synchronisés entre appareils.
 - **Champ Titre** en haut de la note (voir plus bas) ; sans titre, c'est la 1re ligne de la note.
 - **Barre du bas** : `Aa` (mise en forme, repliable) `•` `1.` `</>` `📎` `<> Insérer` (balise ou modèle),
   puis actions Effacer Copier Coller (deux rangées sur téléphone, une seule à gauche/droite sur PC) ;
@@ -147,16 +148,16 @@ est reprise dans un onglet « (récup.) ».
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
 
-## En essai sur la page de test (v1.5.7) : notes à gauche sur PC, groupes d'onglets
+## Nouveautés v1.5.7 : notes à gauche sur PC, groupes de notes
 
 - **Sur PC, les notes sont dans la barre latérale de gauche**, comme sur téléphone ; la barre d'onglets
   du haut est supprimée, il ne reste que **☰** à gauche du titre de la note : rangée à côté de la note, sans voile, ouverte par défaut ; **☰** ou **×** la masque ou la
   rouvre (choix mémorisé sur l'appareil). Choisir ou créer une note ne la ferme pas. Sur un très grand
   écran, le panneau 📎 peut rester ouvert à droite en même temps.
 
-
-⚠️ Pour synchroniser les groupes, republier les règles Firebase (`database.rules.json`, nouvelles clés
-`groupes` et `tgroupes`) ; sans cela, les groupes restent sur l'appareil (un message le signale).
+**Groupes de notes**, comme les groupes d'onglets d'un navigateur (règles Firebase à jour nécessaires :
+clés `groupes` et `tgroupes` de `database.rules.json` ; sinon les groupes restent sur l'appareil et un
+message le signale) :
 
 - **Créer** : clic droit (PC) ou appui long (téléphone) sur une note de la barre latérale → **＋ Nouveau groupe** (nom facultatif, couleur choisie automatiquement).
   Le même menu ajoute la note à un groupe existant, la déplace vers un autre, ou la retire du groupe.
@@ -170,17 +171,17 @@ est reprise dans un onglet « (récup.) ».
 - Synchronisés (envois conditionnels, rejoués en cas de conflit) et **chiffrés** comme les noms ;
   suivent un « Nouveau lien secret ». Fermer une note la retire de son groupe (Annuler l'y remet).
 
-## Nouveautés v1.5 (v1.5.6)
+## Nouveautés v1.5 (jusqu'à v1.5.6)
 
 - **Nouveau look** : couleurs plus franches (bleu vif, rouge, vert), coins arrondis, ombres légères ;
   thèmes clair et sombre.
 - **Champ Titre** en haut de la note : son contenu est le nom de la note (synchronisé, chiffré) ; vide,
   la première ligne sert de titre (affichée en pâle). Entrée passe au texte. Une nouvelle note commence
-  par son titre. Toucher l'onglet affiché (PC) place le curseur dans le titre.
+  par son titre.
 - **Barre latérale des notes** (téléphone, bouton ☰ en haut à gauche, avec le nombre de notes) : titres
   en entier sur deux lignes, début de la note et nombre de pièces jointes, **+ Nouvelle note**, × pour
   fermer (Annuler pendant 5 s), poignée ⋮⋮ pour déplacer (sans appui long), ⬇ pour exporter la note
-  (en `.md`, ou en `.zip` avec ses pièces jointes ; sur PC : 🗜 Archive .zip du panneau 📎). Sur PC, les onglets restent.
+  (en `.md`, ou en `.zip` avec ses pièces jointes ; sur PC : 🗜 Archive .zip du panneau 📎). Sur PC aussi depuis la v1.5.7.
 - **Panneau des pièces jointes** (bouton 📎 en haut à droite, avec leur nombre ; gris animé pendant un
   envoi, rouge en cas d'échec) : remplace la bande de vignettes sous la note. Chaque pièce : aperçu,
   nom, taille, ⬇ Télécharger, × Supprimer ; toucher pour l'ouvrir (comme avant). Sur un très grand
