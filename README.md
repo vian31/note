@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.5.5** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
+**Version actuelle : v1.5.6** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
 d'elle-même : quand une version plus récente est publiée, elle se recharge en arrière-plan ou au
 retour sur l'appli (si rien n'attend d'être envoyé), sinon un message propose « Recharger ».
 ⚙ Réglages › **Charger la dernière version** force la mise à jour (caches de l'appli et des pièces
@@ -147,7 +147,7 @@ est reprise dans un onglet « (récup.) ».
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
 
-## Nouveautés v1.5 (v1.5.5)
+## Nouveautés v1.5 (v1.5.6)
 
 - **Nouveau look** : couleurs plus franches (bleu vif, rouge, vert), coins arrondis, ombres légères ;
   thèmes clair et sombre.
@@ -173,6 +173,10 @@ est reprise dans un onglet « (récup.) ».
     une image prend son nom au téléchargement (`Capture écran.webp`). Toucher la vignette ou la taille
     ouvre la pièce.
   - La visionneuse d'image a aussi un bouton **Télécharger**.
+- **v1.5.6, images à copier** : Copier attend (10 s au plus) les images pas encore téléchargées ; un
+  téléchargement raté est retenté (3 essais par morceau, puis toutes les 20 s). Corrige un blocage :
+  après « Charger la dernière version », si l'appli était aussi ouverte ailleurs sur l'appareil, le
+  cache des pièces jointes restait bloqué et les images ne se téléchargeaient plus.
 - **Mise en forme** (bouton **Aa**, menu repliable, état mémorisé) : **G** gras `**…**`, *I* italique
   `*…*`, ~~S~~ barré `~~…~~`, code dans la ligne `` `…` `` autour de la sélection, ou du mot au curseur
   (un second appui retire les signes) ; **H** titre `## ` (encore : `### `, puis rien) ; **❝** citation

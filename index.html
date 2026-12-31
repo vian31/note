@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.5.5</title>
+<title>Note v1.5.6</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.5.5';
+  window.VERSION_NOTE = 'v1.5.6';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -2452,21 +2452,32 @@
     indexedDB.deleteDatabase('note-images');
     if (stock.lire('vider-cache')) { indexedDB.deleteDatabase(NOM_IDB); stock.effacer('vider-cache'); }
   } catch {}
+  // Jamais d'attente sans fin : si l'appli est ouverte ailleurs sur l'appareil (appli installée et onglet
+  // du navigateur), un effacement du cache (Charger la dernière version) peut rester bloqué et retenir
+  // l'ouverture de la base ; au bout de 3 s, on fait sans (contenus téléchargés, gardés en mémoire).
+  // Chaque page ferme sa connexion dès qu'une autre veut effacer ou mettre à jour la base.
   const idb = (() => {
     let base;
-    const ouvrir = () => base ||= new Promise((ok, ko) => {
+    const delai = (promesse, ms) => Promise.race([promesse, new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), ms))]);
+    const ouvrir = () => base ||= delai(new Promise((ok, ko) => {
       const r = indexedDB.open(NOM_IDB, 1);
       r.onupgradeneeded = () => r.result.createObjectStore('img');
-      r.onsuccess = () => ok(r.result);
+      r.onsuccess = () => {
+        const d = r.result;
+        d.onversionchange = () => { d.close(); base = null; };
+        d.onclose = () => { base = null; };
+        ok(d);
+      };
       r.onerror = () => ko(r.error);
-    });
+    }), 3000).catch(e => { base = null; throw e; });
     const op = async (mode, f) => {
       const d = await ouvrir();
-      return new Promise((ok, ko) => {
+      return delai(new Promise((ok, ko) => {
         const t = d.transaction('img', mode), req = f(t.objectStore('img'));
         t.oncomplete = () => ok(req.result);
         t.onerror = () => ko(t.error);
-      });
+        t.onabort = () => ko(t.error);
+      }), 5000);
     };
     return {
       lire: id => op('readonly', s => s.get(id)).catch(() => null),
@@ -2622,7 +2633,7 @@
   setInterval(() => { if (!document.hidden) reessayerEnvois(); }, 20000);
 
   // Téléchargement des contenus absents de l'appareil
-  const enTelechargement = new Set();
+  const enTelechargement = new Map(); // id → téléchargement en cours (qu'un autre appel peut attendre)
   // Les fichiers binaires (lourds) ne sont téléchargés qu'à la demande (idDemande), sauf les PDF,
   // prêts pour « Partager tout » ; une pièce verrouillée (clé absente) ne l'est jamais
   // Contenu d'une pièce (texte ou data URL) prêt à envoyer : compressé si c'est un long texte, chiffré ;
@@ -2643,8 +2654,20 @@
 
   // Contenu complet d'une pièce rangée à l'emplacement idLieu (morceaux réunis, déchiffrés, décompressés)
   async function chargerContenu(idLieu, im) {
-    const morceaux = await Promise.all(Array.from({ length: im.n }, (_, k) =>
-      fetch(`${base}/images/${idLieu}/${im.id}/${k}.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status))));
+    // chaque morceau : jusqu'à 3 essais (réseau mobile instable)
+    const lireMorceau = async k => {
+      for (let essai = 0; ; essai++) {
+        try {
+          const r = await fetch(`${base}/images/${idLieu}/${im.id}/${k}.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!r.ok) throw new Error(r.status);
+          return await r.json();
+        } catch (e) {
+          if (essai >= 2) throw e;
+          await new Promise(ok => setTimeout(ok, 1000 * (essai + 1)));
+        }
+      }
+    };
+    const morceaux = await Promise.all(Array.from({ length: im.n }, (_, k) => lireMorceau(k)));
     if (morceaux.some(m => typeof m !== 'string')) throw new Error('pièce incomplète');
     let donnees = morceaux.join('');
     if (im.c) donnees = await dechiffrerContenu(donnees, im.c);
@@ -2653,22 +2676,27 @@
     return donnees;
   }
 
+  // Une pièce à la fois ; une pièce déjà en cours de téléchargement est attendue, pas sautée.
+  // Échec (réseau) : nouvel essai toutes les 20 s, et à Copier.
   async function telechargerPieces(o, idDemande) {
-    for (const im of o.distantes) {
-      if (contenus.has(im.id) || enTelechargement.has(im.id) || im.verrou || (im.b && !estPdf(im) && im.id !== idDemande)) continue;
-      enTelechargement.add(im.id);
-      try {
-        let donnees = await idb.lire(im.id);
-        if (!donnees) {
-          donnees = await chargerContenu(idStockage, im);
-          idb.ecrire(im.id, donnees);
+    for (const im of o.distantes.slice()) {
+      if (contenus.has(im.id) || im.verrou || (im.b && !estPdf(im) && im.id !== idDemande)) continue;
+      if (!enTelechargement.has(im.id)) enTelechargement.set(im.id, (async () => {
+        try {
+          let donnees = await idb.lire(im.id);
+          if (!donnees) {
+            donnees = await chargerContenu(idStockage, im);
+            idb.ecrire(im.id, donnees);
+          }
+          contenus.set(im.id, donnees);
+        } catch {} finally {
+          enTelechargement.delete(im.id);
         }
-        contenus.set(im.id, donnees);
-      } catch {} finally {
-        enTelechargement.delete(im.id);
-      }
+      })());
+      await enTelechargement.get(im.id);
     }
   }
+  setInterval(() => { if (!document.hidden) onglets.forEach(o => { if (ordre.includes(o.numero)) telechargerPieces(o); }); }, 20000);
 
   async function supprimerPieces(o, ids) {
     const locales = o.locales.filter(x => ids.includes(x.id));
@@ -3655,6 +3683,13 @@
 
   boutonCopier.onclick = async () => {
     if (suite) return copierImageSuivante();
+    // Images (ou fichiers texte) pas encore sur l'appareil : téléchargées d'abord (10 s au plus)
+    const manque = o => pieces(o).some(x => !x.verrou && !o.masquees.has(x.id) && !contenus.has(x.id) && !x.b && o.distantes.includes(x));
+    if (manque(actif)) {
+      annoncer('Téléchargement des images…', { texte: '…', duree: 10000, faire: () => {} });
+      await Promise.race([telechargerPieces(actif), new Promise(ok => setTimeout(ok, 10000))]);
+      toast.classList.remove('visible', 'avec-action');
+    }
     const o = actif, nettoye = nettoyer(note.value), retires = nettoye.retires, images = imagesPretes(o);
     const { texte, fichiers, manquants, binaires, verrouillees } = texteAvecFichiers(o, nettoye.texte);
     const attendues = pieces(o).filter(x => !x.f && !x.verrou && !o.masquees.has(x.id)).length;
@@ -3669,7 +3704,7 @@
       ? binairesDeOnglet(o).filter(x => contenus.has(x.id) && (!x.b || partageable(new File([''], x.f, { type: typeDe(x.f) })))) : [];
     if (!images.length && !joints.length) {
       await copier(texte);
-      annoncer(attendues ? `Images pas encore téléchargées : texte copié seul${avecFichiers}${sansFichiers}`
+      annoncer(attendues ? `Images pas encore téléchargées (réseau) : texte copié seul${avecFichiers}${sansFichiers} · réessayer Copier dans un instant`
         : texte ? `Copié ✓${avecFichiers}${retires ? ` · ${retires} partie${retires > 1 ? 's' : ''} vide${retires > 1 ? 's' : ''} ignorée${retires > 1 ? 's' : ''}` : ''}${sansFichiers}` : 'Note vide');
       return;
     }
