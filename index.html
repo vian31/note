@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.4</title>
+<title>Note v1.5.3</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.4';
+  window.VERSION_NOTE = 'v1.5.3';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -45,34 +45,80 @@
   * { box-sizing: border-box; }
   :root {
     color-scheme: light;
-    --fond: #fff; --texte: #111; --bord: #e5e5e5; --bouton: #e8ecf2; --bord-bouton: #c3ccd8; --appui: #d5dce6; --voile: rgba(0,0,0,.35);
-    --accent: #2563c9; --sur-accent: #fff;
-    --code: #f3f5f8; --code-cloture: #e7ebf1; --code-bord: #8a9bb5; --exterieur: #eceff4; --barre: #e9edf2; --code-texte: #0b6584; --code-balise: #8792a5;
-    --tag-fond: #f6f1fb; --tag-bord: #a98bd0; --tag-texte: #6b3fa0;
+    --fond: #ffffff; --texte: #0b1220; --doux: #5b6478; --bord: #e1e5ee; --bouton: #f0f2f8; --bord-bouton: #d6dbe7; --appui: #e2e7f2; --voile: rgba(9,14,28,.45);
+    --accent: #2f54ff; --accent-doux: #e8edff; --sur-accent: #fff; --danger: #e11d48; --ok: #16a34a;
+    --code: #f3f6fc; --code-cloture: #e8edf7; --code-bord: #6b84b3; --exterieur: #e9edf5; --barre: #eef1f8; --code-texte: #0b6e8f; --code-balise: #7b879d;
+    --tag-fond: #f6f1ff; --tag-bord: #9b6bff; --tag-texte: #6d28d9; --titre1: #2f54ff; --titre2: #e8590c;
+    --ombre: 0 10px 30px rgba(15,23,42,.16); --rayon: 12px;
   }
   /* Thème : automatique (réglage du téléphone / PC), ou forcé dans ⚙ Réglages */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="clair"]) {
       color-scheme: dark;
-      --fond: #111; --texte: #eee; --bord: #333; --bouton: #2a313c; --bord-bouton: #46505f; --appui: #3a4351; --voile: rgba(0,0,0,.6);
-      --accent: #4b8bf0; --sur-accent: #fff;
-      --code: #1b2029; --code-cloture: #232a35; --code-bord: #5d7091; --exterieur: #070707; --barre: #1b1f26; --code-texte: #7cc7e6; --code-balise: #6c778a;
-      --tag-fond: #251e31; --tag-bord: #8a6bb8; --tag-texte: #c4a3f0;
+      --fond: #0e1219; --texte: #eef1f7; --doux: #98a2b8; --bord: #252c3a; --bouton: #1b2130; --bord-bouton: #313a4d; --appui: #2a3245; --voile: rgba(0,0,0,.6);
+      --accent: #5b7bff; --accent-doux: #1d2648; --sur-accent: #fff; --danger: #fb4d6d; --ok: #22c55e;
+      --code: #151b26; --code-cloture: #1c2331; --code-bord: #5774a8; --exterieur: #07090d; --barre: #141924; --code-texte: #6fd0f0; --code-balise: #6f7b91;
+      --tag-fond: #1f1830; --tag-bord: #8b5cf6; --tag-texte: #c4a5ff; --titre1: #7b93ff; --titre2: #ff9a4d;
+      --ombre: 0 10px 30px rgba(0,0,0,.5);
     }
   }
   :root[data-theme="sombre"] {
     color-scheme: dark;
-    --fond: #111; --texte: #eee; --bord: #333; --bouton: #2a313c; --bord-bouton: #46505f; --appui: #3a4351; --voile: rgba(0,0,0,.6);
-    --accent: #4b8bf0; --sur-accent: #fff;
-    --code: #1b2029; --code-cloture: #232a35; --code-bord: #5d7091; --exterieur: #070707; --barre: #1b1f26; --code-texte: #7cc7e6; --code-balise: #6c778a;
-      --tag-fond: #251e31; --tag-bord: #8a6bb8; --tag-texte: #c4a3f0;
+    --fond: #0e1219; --texte: #eef1f7; --doux: #98a2b8; --bord: #252c3a; --bouton: #1b2130; --bord-bouton: #313a4d; --appui: #2a3245; --voile: rgba(0,0,0,.6);
+    --accent: #5b7bff; --accent-doux: #1d2648; --sur-accent: #fff; --danger: #fb4d6d; --ok: #22c55e;
+    --code: #151b26; --code-cloture: #1c2331; --code-bord: #5774a8; --exterieur: #07090d; --barre: #141924; --code-texte: #6fd0f0; --code-balise: #6f7b91;
+    --tag-fond: #1f1830; --tag-bord: #8b5cf6; --tag-texte: #c4a5ff; --titre1: #7b93ff; --titre2: #ff9a4d;
+    --ombre: 0 10px 30px rgba(0,0,0,.5);
   }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fond); color: var(--texte); }
-  body { display: flex; flex-direction: column; font: 18px/1.5 system-ui, sans-serif; }
-  /* Onglets façon navigateur : barre teintée, onglet affiché relié à la page, séparateurs */
+  body { display: flex; flex-direction: column; font: 18px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  button {
+    font: inherit; padding: 8px 10px; border: 1px solid var(--bord-bouton); border-radius: 10px;
+    background: var(--bouton); color: inherit; cursor: pointer; transition: background .12s, border-color .12s;
+  }
+  button:active { background: var(--appui); }
+  button { touch-action: manipulation; } /* pas de zoom sur un double appui */
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* Bouton discret (icône) */
+  .icone {
+    flex: none; display: inline-grid; place-items: center; position: relative; width: 38px; height: 38px; padding: 0;
+    border: 0; border-radius: 10px; background: transparent; font-size: 19px; line-height: 1;
+  }
+  .icone:hover { background: var(--appui); }
+
+  /* En-tête : onglets (grand écran) ou ☰ (téléphone), puis titre de la note, 📎, ⚙ et point d'état */
+  #entete {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "menu titre pieces reglages etat";
+    align-items: center; gap: 2px; padding: max(6px, env(safe-area-inset-top)) 8px 6px 4px;
+    background: var(--fond); border-bottom: 1px solid var(--bord);
+  }
+  #menu-notes { grid-area: menu; }
+  #onglets { grid-area: onglets; display: none; }
+  #titre-note {
+    grid-area: titre; min-width: 0; width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: 10px;
+    background: transparent; color: var(--texte); font: 700 20px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: -.01em;
+  }
+  #titre-note::placeholder { color: var(--doux); opacity: .75; font-weight: 600; }
+  #titre-note:hover { border-color: var(--bord); }
+  #titre-note:focus { outline: none; border-color: var(--accent); background: var(--fond); }
+  #titre-note:disabled { opacity: .6; }
+  #bouton-pieces { grid-area: pieces; }
+  #reglages { grid-area: reglages; }
+  #etat { grid-area: etat; }
+  /* Pastille : nombre de notes, de pièces jointes */
+  .pastille {
+    position: absolute; top: 1px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--accent); color: var(--sur-accent); font: 700 11px/18px system-ui, sans-serif; text-align: center;
+  }
+  .pastille[hidden] { display: none; }
+  #bouton-pieces.envoi .pastille { background: var(--doux); animation: pulse 1s ease-in-out infinite; }
+  #bouton-pieces.erreur .pastille { background: var(--danger); }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  /* Onglets façon navigateur (grand écran) : barre teintée, onglet affiché relié au titre */
   #onglets {
-    display: flex; align-items: flex-end; gap: 2px; padding: max(6px, env(safe-area-inset-top)) 6px 0 6px;
-    background: var(--barre); border-bottom: 1px solid var(--bord);
+    align-items: flex-end; gap: 2px; margin: calc(-1 * max(6px, env(safe-area-inset-top))) -8px 4px -4px;
+    padding: max(6px, env(safe-area-inset-top)) 8px 0 8px; background: var(--barre); border-bottom: 1px solid var(--bord);
   }
   #liste-onglets {
     display: flex; align-items: flex-end; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden;
@@ -80,21 +126,22 @@
   }
   #liste-onglets::-webkit-scrollbar { display: none; }
   .onglet {
-    position: relative; flex: 0 1 auto; width: 150px; min-width: 52px; max-width: 220px; height: 38px;
-    display: flex; align-items: center; gap: 2px; padding: 0 4px 0 10px; margin-bottom: -1px;
-    border: 1px solid transparent; border-bottom: 0; border-radius: 9px 9px 0 0;
-    color: var(--texte); opacity: .62; cursor: pointer; user-select: none; -webkit-user-select: none;
-    -webkit-touch-callout: none; font-size: 16px;
+    position: relative; flex: 0 1 auto; width: 160px; min-width: 52px; max-width: 230px; height: 38px;
+    display: flex; align-items: center; gap: 2px; padding: 0 4px 0 12px; margin-bottom: -1px;
+    border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0;
+    color: var(--texte); opacity: .6; cursor: pointer; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; font-size: 15px;
   }
   .onglet::before { /* séparateur */
     content: ''; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 1px; background: var(--bord-bouton);
   }
   .onglet:first-child::before, .onglet[aria-selected="true"]::before, .onglet[aria-selected="true"] + .onglet::before { display: none; }
   .onglet[aria-selected="true"] {
-    flex: 0 0 auto; width: auto; max-width: 100%; opacity: 1; font-weight: 600; z-index: 1;
+    flex: 0 0 auto; width: auto; max-width: 100%; opacity: 1; font-weight: 650; z-index: 1;
     background: var(--fond); border-color: var(--bord); border-bottom: 1px solid var(--fond); height: 39px;
+    box-shadow: inset 0 3px 0 var(--accent);
   }
-  .onglet:not([aria-selected="true"]):hover { background: var(--appui); }
+  .onglet:not([aria-selected="true"]):hover { background: var(--appui); opacity: .85; }
   .onglet .titre { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .onglet .fermer {
     flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent;
@@ -106,25 +153,19 @@
   .onglet:not([aria-selected="true"]) { container-type: inline-size; }
   @container (max-width: 100px) { .onglet .fermer { display: none; } }
   @media (hover: none) { .onglet:not([aria-selected="true"]) .fermer { display: none; } }
-  .onglet .edition-titre {
-    flex: 1 1 auto; min-width: 4em; width: 100%; font: inherit; font-weight: 600; padding: 2px 4px;
-    border: 1px solid var(--accent); border-radius: 5px; background: var(--fond); color: var(--texte); outline: none;
-  }
   .onglet.glisse { z-index: 2; opacity: .9; box-shadow: 0 4px 14px rgba(0,0,0,.25); background: var(--fond); transition: none; }
   #nouvel-onglet {
     flex: none; align-self: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
     background: transparent; font-size: 22px; line-height: 1; margin: 0 2px 2px;
   }
   #nouvel-onglet:hover { background: var(--appui); }
-  #onglets .espace { flex: 1 1 0; }
-  #onglets #reglages { flex: none; align-self: center; border: 0; background: none; padding: 4px 6px; font-size: 18px; }
-  #onglets #etat { align-self: center; }
+
   /* Zone de saisie : éditeur CodeMirror (le code s'y affiche plus petit, en police à chasse fixe) */
   #zone { position: relative; flex: 1; min-height: 0; }
   #zone .cm-editor { height: 100%; color: var(--texte); background: transparent; }
   #zone .cm-editor.cm-focused { outline: none; }
-  #zone .cm-scroller { font: inherit; line-height: 1.5; font-variant-ligatures: none; }
-  #zone .cm-content { padding: 16px 0; caret-color: var(--texte); }
+  #zone .cm-scroller { font: inherit; line-height: 1.55; font-variant-ligatures: none; }
+  #zone .cm-content { padding: 14px 0 24px; caret-color: var(--accent); }
   #zone .cm-line { padding: 0 16px; }
   #zone .cm-code, #zone .cm-cloture {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
@@ -132,166 +173,241 @@
     background: var(--code); color: var(--code-texte);
   }
   #zone .cm-cloture { background: var(--code-cloture); color: var(--code-balise); }
-  /* Balises <nom>…</nom> (violet) et titres (## …) */
+  /* Balises <nom>…</nom> (violet), titres (## …) et citations (> …) */
   #zone .cm-dans-balise { padding-left: 13px; border-left: 3px solid var(--tag-bord); background: var(--tag-fond); }
-  #zone .cm-balise { color: var(--tag-texte); font-weight: 600; }
-  #zone .cm-titre { font-weight: 700; }
+  #zone .cm-balise { color: var(--tag-texte); font-weight: 650; }
+  #zone .cm-titre { font-weight: 750; letter-spacing: -.01em; }
+  /* Titre (# et ##) en bleu, sous-titre (###) en orange, niveaux suivants en gris */
+  #zone .cm-titre1 { font-size: 1.3em; color: var(--titre1); }
+  #zone .cm-titre2 { font-size: 1.15em; color: var(--titre1); }
+  #zone .cm-titre3 { font-size: 1.05em; color: var(--titre2); }
+  #zone .cm-titre4 { color: var(--doux); }
+  #zone .cm-citation { padding-left: 13px; border-left: 3px solid var(--bord-bouton); color: var(--doux); }
+  /* Mise en forme dans la ligne : **gras**, *italique*, ~~barré~~, `code` (les signes restent, en pâle) */
+  #zone .cm-gras { font-weight: 750; }
+  #zone .cm-italique { font-style: italic; }
+  #zone .cm-barre { text-decoration: line-through; }
+  #zone .cm-code-ligne {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em;
+    background: var(--code); color: var(--code-texte); border-radius: 4px; padding: 1px 2px;
+  }
+  #zone .cm-marque { opacity: .4; font-weight: 400; font-style: normal; text-decoration: none; }
   /* Bloc long replié en vignette (comme les longs collages dans Claude) */
   #zone .cm-pli { padding: 3px 16px 3px 13px; border-left: 3px solid var(--tag-bord); background: var(--tag-fond); }
   #zone .cm-pli.code { border-left-color: var(--code-bord); background: var(--code); }
   #zone .cm-vignette {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
     padding: 6px 10px; cursor: pointer; user-select: none;
-    border: 1px solid var(--tag-bord); border-radius: 8px; background: var(--fond); font-size: .82em; line-height: 1.35;
+    border: 1px solid var(--tag-bord); border-radius: 10px; background: var(--fond); font-size: .82em; line-height: 1.35;
   }
   #zone .cm-pli.code .cm-vignette { border-color: var(--code-bord); }
-  #zone .cm-vignette .titre { font-weight: 600; white-space: nowrap; color: var(--tag-texte); }
+  #zone .cm-vignette .titre { font-weight: 650; white-space: nowrap; color: var(--tag-texte); }
   #zone .cm-pli.code .cm-vignette .titre { color: var(--code-texte); }
   #zone .cm-vignette .apercu { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .6;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  #zone .cm-vignette .action { white-space: nowrap; color: var(--accent); font-weight: 600; }
+  #zone .cm-vignette .action { white-space: nowrap; color: var(--accent); font-weight: 650; }
   #zone .cm-replier { margin-left: 10px; font-size: .75em; color: var(--accent); cursor: pointer; user-select: none; font-family: system-ui, sans-serif; }
-  #zone .cm-content ::selection, #zone .cm-content::selection { background: rgba(37, 99, 201, .3); }
+  #zone .cm-content ::selection, #zone .cm-content::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 
-  /* Vignettes des images de l'onglet */
   #verrou { flex: 1; padding: 24px 16px; color: var(--texte); opacity: .8; line-height: 1.5; }
   #verrou[hidden] { display: none; }
-  #pieces {
-    display: flex; gap: 8px; padding: 8px 16px; overflow-x: auto; border-top: 1px solid var(--bord);
-  }
-  #pieces[hidden] { display: none; }
-  #pieces button {
-    flex: none; position: relative; padding: 0; width: 64px; height: 64px; overflow: hidden;
-    border-radius: 8px; background: var(--appui);
-  }
-  #pieces img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  /* Croix de suppression directe sur chaque vignette */
-  #pieces .croix {
-    position: absolute; top: 2px; right: 2px; z-index: 1; width: 22px; height: 22px; border-radius: 50%;
-    display: grid; place-items: center; font-size: 15px; line-height: 1;
-    background: rgba(0, 0, 0, .65); color: #fff; cursor: pointer;
-  }
-  #pieces .envoi img { opacity: .45; }
-  #pieces .envoi::after {
-    content: ''; position: absolute; inset: 22px; border: 3px solid var(--texte); border-right-color: transparent;
-    border-radius: 50%; animation: tourne 1s linear infinite;
-  }
-  /* Fichier texte joint : carte avec nom et taille */
-  #pieces button.fichier {
-    width: auto; min-width: 96px; max-width: 190px; padding: 0 28px 0 10px; display: flex; flex-direction: column;
-    justify-content: center; align-items: flex-start; gap: 2px; text-align: left; font-size: 13px; line-height: 1.25;
-  }
-  #pieces .fichier .nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-  #pieces .fichier .taille { opacity: .65; font-size: 12px; white-space: nowrap; }
-  #pieces .fichier.envoi { opacity: .6; }
-  #pieces .fichier.envoi::after { inset: auto 6px 6px auto; width: 12px; height: 12px; border-width: 2px; }
-  #pieces .erreur { outline: 2px solid #d33; outline-offset: -2px; }
-  #pieces .erreur::after { content: '↻'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; color: #d33; }
-  @keyframes tourne { to { transform: rotate(360deg); } }
 
-  /* Barre : mise en forme (1re rangée) et actions (2e rangée) ; sur PC, tout sur une ligne */
+  /* Barre du bas : mise en forme repliable, puis outils, puis actions ; sur PC, outils et actions sur une ligne */
   nav {
     display: flex; flex-direction: column; gap: 6px; padding: 8px 8px max(8px, env(safe-area-inset-bottom));
-    border-top: 1px solid var(--bord); font-size: 16px;
+    border-top: 1px solid var(--bord); font-size: 16px; background: var(--barre);
   }
-  nav .fmt, nav .act { display: flex; gap: 5px; width: 100%; }
-  nav button { flex: 1 1 0; min-width: 0; padding: 7px 6px; white-space: nowrap; }
-  nav .fmt .petit { flex: 0 0 auto; min-width: 40px; }
-  @media (max-width: 400px) { nav .fmt .petit { min-width: 34px; } nav .fmt button { padding-left: 4px; padding-right: 4px; } }
-  @media (max-width: 340px) { nav { font-size: 14px; } nav button { padding: 6px 3px; } nav .fmt .petit { min-width: 32px; } }
-  /* Grand écran (PC) : colonne centrée façon feuille, boutons à leur taille naturelle,
-     mise en forme à gauche et actions à droite */
+  nav .mef, nav .fmt, nav .act { display: flex; gap: 5px; width: 100%; }
+  nav .mef[hidden] { display: none; }
+  nav button { flex: 1 1 0; min-width: 0; padding: 8px 6px; white-space: nowrap; background: var(--fond); }
+  nav .petit { flex: 0 0 auto; min-width: 40px; }
+  nav .mef button { font-size: 15px; padding: 5px 4px; }
+  nav .mef .g { font-weight: 800; } nav .mef .i { font-style: italic; font-family: Georgia, serif; } nav .mef .s { text-decoration: line-through; }
+  nav .mef .m { font-family: ui-monospace, monospace; font-size: 14px; }
+  #mise-en-forme[aria-expanded="true"] { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 400px) { nav .petit { min-width: 34px; } nav .fmt button { padding-left: 4px; padding-right: 4px; } }
+  @media (max-width: 340px) { nav { font-size: 14px; } nav button { padding: 6px 3px; } nav .petit { min-width: 32px; } }
+  #copier { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-weight: 650; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
+  #effacer { color: var(--danger); }
+
+  /* Panneaux latéraux : notes (à gauche, téléphone) et pièces jointes (à droite) */
+  #voile-panneau { position: fixed; inset: 0; z-index: 3; background: var(--voile); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #voile-panneau.visible { opacity: 1; pointer-events: auto; }
+  .panneau {
+    position: fixed; top: 0; bottom: 0; z-index: 4; width: min(86vw, 360px); display: flex; flex-direction: column;
+    background: var(--fond); box-shadow: var(--ombre); transition: transform .22s ease; visibility: hidden;
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  }
+  #panneau-notes { left: 0; transform: translateX(-105%); border-radius: 0 16px 16px 0; }
+  #panneau-pieces { right: 0; transform: translateX(105%); border-radius: 16px 0 0 16px; }
+  #panneau-notes.ouvert, #panneau-pieces.ouvert { transform: none; visibility: visible; }
+  .panneau .tete { display: flex; align-items: center; gap: 6px; padding: 12px 8px 8px 16px; }
+  .panneau .tete h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 750; letter-spacing: -.01em; }
+  .panneau .tete .compte { color: var(--doux); font-weight: 600; font-size: 15px; }
+  .panneau .outils { display: flex; gap: 6px; padding: 0 12px 10px; flex-wrap: wrap; }
+  .panneau .outils button { flex: 1 1 0; font-size: 14px; padding: 7px 8px; white-space: nowrap; }
+  .panneau .outils .principal { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-weight: 650; }
+  .panneau .liste { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 12px; margin: 0; list-style: none; }
+  .panneau .vide { padding: 20px 16px; color: var(--doux); font-size: 15px; line-height: 1.45; }
+
+  /* Liste des notes */
+  .note-item {
+    position: relative; display: flex; align-items: center; gap: 4px; margin: 2px 0; padding: 8px 4px 8px 4px;
+    border-radius: 12px; cursor: pointer; user-select: none; -webkit-user-select: none;
+  }
+  .note-item:hover { background: var(--bouton); }
+  .note-item[aria-current="true"] { background: var(--accent-doux); }
+  .note-item[aria-current="true"]::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: var(--accent); }
+  .note-item .poignee { flex: none; width: 26px; align-self: stretch; display: grid; place-items: center; color: var(--doux); cursor: grab; touch-action: none; font-size: 16px; letter-spacing: -2px; }
+  .note-item .textes { flex: 1; min-width: 0; }
+  .note-item .titre { font-weight: 650; font-size: 16px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .note-item[aria-current="true"] .titre { color: var(--accent); }
+  .note-item .details { font-size: 13px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-item .fermer { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 20px; color: var(--doux); }
+  .note-item .fermer:hover { background: var(--appui); color: var(--danger); }
+  .note-item.glisse { z-index: 2; background: var(--fond); box-shadow: var(--ombre); transition: none; }
+  #ajout-note { margin: 4px 12px 12px; padding: 10px; border-style: dashed; background: transparent; color: var(--accent); font-weight: 650; }
+
+  /* Liste des pièces jointes */
+  .piece {
+    position: relative; display: flex; align-items: center; gap: 6px; margin: 4px 0; padding: 6px;
+    border: 1px solid var(--bord); border-radius: 12px; background: var(--fond);
+  }
+  .piece .ouvrir { flex: none; display: flex; padding: 0; border: 0; background: transparent; }
+  .piece .apercu { flex: none; position: relative; width: 52px; height: 52px; border-radius: 9px; overflow: hidden; background: var(--bouton); display: grid; place-items: center; font-size: 24px; }
+  .piece .apercu img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .piece .textes { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding-left: 4px; }
+  .piece .nom { max-width: 100%; font-weight: 650; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 5px; }
+  .piece .nom.renommable { cursor: text; }
+  .piece .nom.renommable:hover { text-decoration: underline dotted var(--doux); text-underline-offset: 3px; }
+  .piece .renommer {
+    width: 100%; min-width: 0; padding: 2px 6px; margin: -3px 0 -1px -7px; font: 650 15px system-ui, sans-serif;
+    border: 1px solid var(--accent); border-radius: 7px; background: var(--fond); color: var(--texte); outline: none;
+  }
+  .piece .taille { font-size: 13px; color: var(--doux); white-space: nowrap; cursor: pointer; }
+  .piece .action { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; font-size: 17px; color: var(--doux); }
+  .piece .action:hover { background: var(--appui); color: var(--texte); }
+  .piece .action.supprimer:hover { color: var(--danger); }
+  .piece.envoi .apercu img { opacity: .45; }
+  .piece.envoi .apercu::after {
+    content: ''; position: absolute; inset: 14px; border: 3px solid var(--accent); border-right-color: transparent;
+    border-radius: 50%; animation: tourne 1s linear infinite;
+  }
+  .piece.erreur { border-color: var(--danger); }
+  .piece.erreur .taille { color: var(--danger); }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+
+  /* Grand écran (PC) : colonne centrée façon feuille, onglets en haut, boutons à leur taille naturelle */
   @media (min-width: 700px) {
     html, body { background: var(--exterieur); }
-    #onglets, #zone, #pieces, nav {
+    #entete, #zone, #verrou, nav {
       width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
       background: var(--fond); border-left: 1px solid var(--bord); border-right: 1px solid var(--bord);
     }
-    #zone { flex: 1; }
-    #onglets { background: var(--barre); }
-    nav { flex-direction: row; align-items: center; gap: 8px; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); }
+    #entete { grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-areas: "onglets onglets onglets onglets" "titre pieces reglages etat"; padding-left: 8px; }
+    #menu-notes { display: none; }
+    #onglets { display: flex; margin-left: -8px; }
+    #titre-note { font-size: 24px; padding: 6px 10px; }
+    nav { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: var(--fond); }
+    nav .mef { flex-basis: 100%; gap: 6px; }
     nav .fmt, nav .act { width: auto; gap: 8px; }
     nav .act { margin-left: auto; }
-    nav button, nav .fmt .petit { flex: 0 0 auto; min-width: 0; padding: 7px 14px; }
-    nav .fmt .petit { min-width: 42px; padding: 7px 10px; }
+    nav button, nav .petit { flex: 0 0 auto; min-width: 0; padding: 7px 14px; }
+    nav .petit { min-width: 42px; padding: 7px 10px; }
+    nav .mef button { min-width: 42px; padding: 5px 12px; }
     #copier { min-width: 110px; }
   }
-  button {
-    font: inherit; padding: 8px 10px; border: 1px solid var(--bord-bouton); border-radius: 8px;
-    background: var(--bouton); color: inherit; cursor: pointer;
+  /* Très grand écran : le panneau des pièces jointes se range à droite, sans voile */
+  @media (min-width: 1280px) {
+    html.pieces-fixe body { padding-right: 360px; }
+    html.pieces-fixe #panneau-pieces { border-radius: 0; box-shadow: none; border-left: 1px solid var(--bord); transition: none; }
   }
-  #copier { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-weight: 600; }
-  button:active { background: var(--appui); }
-  button { touch-action: manipulation; } /* pas de zoom sur un double appui */
-
 
   /* Visionneuse d'image */
   #visionneuse {
-    position: fixed; inset: 0; z-index: 5; background: rgba(0,0,0,.92);
+    position: fixed; inset: 0; z-index: 6; background: rgba(0,0,0,.92);
     display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
   }
   #visionneuse[hidden] { display: none; }
   #visionneuse img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
   #visionneuse div { display: flex; gap: 8px; justify-content: center; padding-top: 12px; flex-wrap: wrap; }
-  #visionneuse button { background: #222; color: #fff; border-color: #444; }
-  #visionneuse .danger { background: #d33; border-color: #d33; }
-  #etat { flex: none; margin: 0 4px; width: 10px; height: 10px; border-radius: 50%; background: #ccc; }
-  #etat.ok { background: #3a3; }
-  #etat.err { background: #d33; }
+  #visionneuse button { background: #1d2230; color: #fff; border-color: #39415a; }
+  #visionneuse .principal { background: var(--accent); border-color: var(--accent); }
+  #visionneuse .danger { background: var(--danger); border-color: var(--danger); }
+  #etat { flex: none; margin: 0 4px 0 6px; width: 10px; height: 10px; border-radius: 50%; background: #c4c9d4; }
+  #etat.ok { background: var(--ok); }
+  #etat.err { background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent); }
 
   #voile {
-    position: fixed; inset: 0; background: var(--voile);
+    position: fixed; inset: 0; z-index: 8; background: var(--voile);
     display: flex; align-items: center; justify-content: center; padding: 16px;
   }
   #voile[hidden] { display: none; }
   #popup {
-    background: var(--fond); border-radius: 12px; padding: 20px; width: 100%; max-width: 360px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    background: var(--fond); border-radius: 18px; padding: 20px; width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto;
+    box-shadow: var(--ombre); border: 1px solid var(--bord);
   }
-  #popup p { margin: 0 0 16px; }
+  #popup p { margin: 0 0 16px; line-height: 1.45; }
   #popup input {
-    width: 100%; margin: 0 0 16px; padding: 8px; font: 14px ui-monospace, monospace;
-    border: 1px solid var(--bord); border-radius: 8px; background: var(--appui); color: inherit;
+    width: 100%; margin: 0 0 16px; padding: 9px 10px; font: 15px ui-monospace, monospace;
+    border: 1px solid var(--bord-bouton); border-radius: 10px; background: var(--bouton); color: inherit;
   }
+  #popup input:focus { outline: none; border-color: var(--accent); }
   #popup input[hidden] { display: none; }
   #boutons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-  #popup button { padding: 6px 12px; font-size: 15px; }
+  #boutons .section { flex-basis: 100%; margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--doux); text-transform: uppercase; letter-spacing: .04em; }
+  #boutons .section:first-child { margin-top: 0; }
+  #boutons .fin { flex-basis: 100%; height: 6px; }
+  #boutons.groupes { justify-content: flex-start; }
+  #boutons.groupes .fin + button { margin-left: auto; }
+  #popup button { padding: 7px 13px; font-size: 15px; }
   /* Annuler en rouge juste avant OK (bleu) ; action risquée : contour rouge */
-  #popup .annuler { background: #d33; border-color: #d33; color: #fff; }
-  #popup .principal { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
-  #popup .danger { background: transparent; border-color: #d33; color: #d33; }
+  #popup .annuler { background: var(--danger); border-color: var(--danger); color: #fff; }
+  #popup .principal { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-weight: 650; }
+  #popup .danger { background: transparent; border-color: var(--danger); color: var(--danger); }
 
   #toast {
-    position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 10;
-    max-width: calc(100% - 32px); text-align: center;
-    background: var(--texte); color: var(--fond); padding: 8px 16px; border-radius: 8px;
+    position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 10;
+    max-width: calc(100% - 32px); text-align: center; font-size: 16px;
+    background: var(--texte); color: var(--fond); padding: 9px 16px; border-radius: 12px; box-shadow: var(--ombre);
     opacity: 0; transition: opacity .2s; pointer-events: none;
   }
   #toast.visible { opacity: 1; }
   #toast.avec-action { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
-  #toast button { padding: 4px 10px; font-size: 15px; background: transparent; color: inherit; border-color: currentColor; font-weight: 600; }
+  #toast button { padding: 4px 10px; font-size: 15px; background: transparent; color: inherit; border-color: currentColor; font-weight: 650; }
 </style>
 </head>
 <body>
-<div id="onglets">
-  <div id="liste-onglets" role="tablist" aria-label="Onglets"></div>
-  <button id="nouvel-onglet" title="Nouvel onglet" aria-label="Nouvel onglet">+</button>
-  <span class="espace"></span>
-  <button id="reglages" title="Réglages : version, thème, lien secret, nettoyage" aria-label="Réglages">⚙</button>
+<header id="entete">
+  <button id="menu-notes" class="icone" title="Notes" aria-label="Notes" aria-expanded="false">☰<span class="pastille" id="nb-notes" hidden></span></button>
+  <div id="onglets">
+    <div id="liste-onglets" role="tablist" aria-label="Onglets"></div>
+    <button id="nouvel-onglet" title="Nouvelle note" aria-label="Nouvelle note">+</button>
+  </div>
+  <input id="titre-note" type="text" placeholder="Titre" aria-label="Titre de la note" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" spellcheck="true" lang="fr">
+  <button id="bouton-pieces" class="icone" title="Pièces jointes" aria-label="Pièces jointes" aria-expanded="false">📎<span class="pastille" id="nb-pieces" hidden></span></button>
+  <button id="reglages" class="icone" title="Réglages : version, thème, lien secret, nettoyage" aria-label="Réglages">⚙</button>
   <span id="etat" title="Synchronisation"></span>
-</div>
+</header>
 <div id="zone"></div>
 <div id="verrou" hidden>🔒 Note chiffrée avec une clé absente de cet appareil. Ouvrez ici le lien secret complet
   (⚙ Réglages › Copier le lien, sur un appareil qui lit cette note) : la clé est la partie après le point.</div>
-<div id="pieces" hidden></div>
 <nav>
+  <div class="mef" id="barre-mef" hidden>
+    <button id="f-gras" class="format g" title="Gras : **texte**" aria-label="Gras">G</button>
+    <button id="f-italique" class="format i" title="Italique : *texte*" aria-label="Italique">I</button>
+    <button id="f-barre" class="format s" title="Barré : ~~texte~~" aria-label="Barré">S</button>
+    <button id="f-code" class="format m" title="Code dans la ligne : `texte`" aria-label="Code dans la ligne">`a`</button>
+    <button id="f-titre" class="format" title="Titre ## · 2e appui : sous-titre ### · 3e appui : retirer (au clavier : Tab / Maj+Tab changent le niveau)" aria-label="Titre">H</button>
+    <button id="f-citation" class="format" title="Citation : > " aria-label="Citation">❝</button>
+  </div>
   <div class="fmt">
+    <button id="mise-en-forme" class="format petit" title="Mise en forme : gras, italique, barré, titre…" aria-label="Mise en forme" aria-expanded="false">Aa</button>
     <button id="puces" class="format petit" title="Liste à puces (encore : sous-niveau)" aria-label="Liste à puces">•</button>
     <button id="numeros" class="format petit" title="Liste numérotée (encore : sous-niveau)" aria-label="Liste numérotée">1.</button>
     <button id="code" class="format petit" title="Bloc de code" aria-label="Bloc de code">&lt;/&gt;</button>
     <button id="joindre" class="format petit" title="Joindre une image (galerie, appareil photo), un fichier texte (code, JSON, HTML, CSV…) ou une archive (zip, 7z…)" aria-label="Joindre une image ou un fichier">📎</button>
-    <button id="balise" class="format" title="Entourer d'une balise <nom>…</nom>" aria-label="Balise">Balise</button>
-    <button id="modele" class="format" title="Insérer un modèle de prompt" aria-label="Modèle">Modèle</button>
+    <button id="inserer" class="format" title="Balise <nom>…</nom> autour de la sélection, ou modèle de prompt" aria-label="Balise ou modèle">&lt;&gt; Insérer</button>
     <input id="choix-fichiers" type="file" multiple hidden>
   </div>
   <div class="act">
@@ -300,12 +416,30 @@
     <button id="coller" class="format">Coller</button>
   </div>
 </nav>
+<div id="voile-panneau"></div>
+<aside id="panneau-notes" class="panneau" aria-label="Notes">
+  <div class="tete"><h2>Notes <span class="compte" id="compte-notes"></span></h2>
+    <button class="icone fermer-panneau" title="Fermer" aria-label="Fermer">×</button></div>
+  <ul id="liste-notes" class="liste" role="listbox" aria-label="Notes"></ul>
+  <button id="ajout-note">+ Nouvelle note</button>
+</aside>
+<aside id="panneau-pieces" class="panneau" aria-label="Pièces jointes">
+  <div class="tete"><h2>Pièces jointes <span class="compte" id="compte-pieces"></span></h2>
+    <button class="icone fermer-panneau" title="Fermer" aria-label="Fermer">×</button></div>
+  <div class="outils">
+    <button id="p-ajouter" title="Joindre une image ou un fichier">📎 Ajouter</button>
+    <button id="p-un-par-un" title="Télécharger chaque pièce jointe, l'une après l'autre">⬇ Un par un</button>
+    <button id="p-archive" class="principal" title="Télécharger toutes les pièces jointes (et la note) dans une seule archive .zip">🗜 Archive .zip</button>
+  </div>
+  <ul id="liste-pieces" class="liste"></ul>
+</aside>
 <div id="visionneuse" hidden role="dialog" aria-modal="true">
   <img id="grande" alt="">
   <div>
     <button id="v-copier">Copier l'image</button>
+    <button id="v-telecharger">Télécharger</button>
     <button id="v-supprimer" class="danger">Supprimer</button>
-    <button id="v-fermer">Fermer</button>
+    <button id="v-fermer" class="principal">Fermer</button>
   </div>
 </div>
 <div id="voile" hidden>
@@ -371,9 +505,22 @@
     if (!decorations.has(c)) decorations.set(c, Decoration.line(/cm-code|cm-cloture/.test(c) ? { class: c, attributes: { spellcheck: 'false' } } : { class: c }));
     return decorations.get(c);
   };
+  // Lignes et blocs de code d'un texte, calculés une fois par version (plusieurs décorations s'en servent)
+  const analyses = new WeakMap();
+  function analyse(doc) {
+    let a = analyses.get(doc);
+    if (!a) {
+      const lignes = doc.toString().split('\n');
+      a = { lignes, ...blocsDeCode(lignes) };
+      analyses.set(doc, a);
+    }
+    return a;
+  }
+  const CITATION = /^>\s?/;
+  const classeLigne = l => TITRE.test(l) ? 'cm-titre cm-titre' + Math.min(4, /^#+/.exec(l)[0].length) : CITATION.test(l) ? 'cm-citation' : '';
   function decorerCode(state) {
-    const lignes = state.doc.toString().split('\n'), { estCode } = blocsDeCode(lignes);
-    const classes = lignes.map((l, i) => estCode[i] ? (CLOTURE.test(l) ? 'cm-cloture' : 'cm-code') : TITRE.test(l) ? 'cm-titre' : '');
+    const { lignes, estCode } = analyse(state.doc);
+    const classes = lignes.map((l, i) => estCode[i] ? (CLOTURE.test(l) ? 'cm-cloture' : 'cm-code') : classeLigne(l));
     balisesDe(lignes, estCode).forEach(({ debut, fin }) => {
       for (let i = debut; i <= fin; i++) if (!estCode[i]) classes[i] = (classes[i] + ' cm-dans-balise' + (i === debut || i === fin ? ' cm-balise' : '')).trim();
     });
@@ -388,6 +535,56 @@
   const decorationsCode = ViewPlugin.fromClass(class {
     constructor(v) { this.decorations = decorerCode(v.state); }
     update(u) { if (u.docChanged) this.decorations = decorerCode(u.state); }
+  }, { decorations: v => v.decorations });
+
+  // ---- Mise en forme dans la ligne (Markdown, que Claude comprend) ----
+  // **gras**, *italique* ou _italique_, ~~barré~~, `code` : le texte est mis en forme, les signes
+  // restent visibles en pâle (comme dans WhatsApp). Seulement les lignes affichées, hors blocs de code.
+  // (sans « lookbehind » : un vieux Safari refuserait tout le script) ; groupe 1 : ce qui précède le signe
+  const MARQUES = [
+    { re: /()\*\*\*([^\s*](?:.*?[^\s*])?)\*\*\*/g, classe: 'cm-gras cm-italique', l: 3, seul: true },
+    { re: /()\*\*(\S(?:.*?\S)?)\*\*/g, classe: 'cm-gras', l: 2 },
+    { re: /()~~(\S(?:.*?\S)?)~~/g, classe: 'cm-barre', l: 2 },
+    { re: /(^|[^*\w])\*([^\s*](?:.*?[^\s*])?)\*(?![*\w])/g, classe: 'cm-italique', l: 1 },
+    { re: /(^|[^_\w])_([^\s_](?:.*?[^\s_])?)_(?![_\w])/g, classe: 'cm-italique', l: 1 },
+  ];
+  const CODE_LIGNE = /`([^`\n]+)`/g;
+  const decoMarque = Decoration.mark({ class: 'cm-marque' });
+  const decosMef = {};
+  const decoMef = c => decosMef[c] ||= Decoration.mark({ class: c, ...(c === 'cm-code-ligne' ? { attributes: { spellcheck: 'false' } } : {}) });
+  function marquesDeLigne(texte, debut, decos) {
+    if (texte.length > 5000) return; // très longue ligne (texte collé) : pas de mise en forme
+    const codes = [];
+    for (const m of texte.matchAll(CODE_LIGNE)) {
+      const a = debut + m.index, b = a + m[0].length;
+      codes.push([m.index, m.index + m[0].length]);
+      decos.push(decoMarque.range(a, a + 1), decoMef('cm-code-ligne').range(a + 1, b - 1), decoMarque.range(b - 1, b));
+    }
+    const dansCode = (x, y) => codes.some(([c, d]) => x < d && y > c);
+    for (const { re, classe, l, seul } of MARQUES) {
+      for (const m of texte.matchAll(re)) {
+        const x = m.index + m[1].length, y = m.index + m[0].length;
+        if (dansCode(x, y)) continue;
+        if (seul) codes.push([x, y]); // ***gras et italique*** : pas repris par les règles suivantes
+        const a = debut + x, b = debut + y;
+        decos.push(decoMarque.range(a, a + l), decoMef(classe).range(a + l, b - l), decoMarque.range(b - l, b));
+      }
+    }
+  }
+  function decorerMef(view) {
+    const doc = view.state.doc, { estCode } = analyse(doc), decos = [];
+    for (const { from, to } of view.visibleRanges) {
+      for (let pos = from; pos <= to;) {
+        const ligne = doc.lineAt(pos);
+        if (!estCode[ligne.number - 1] && /[*_~`]/.test(ligne.text)) marquesDeLigne(ligne.text, ligne.from, decos);
+        pos = ligne.to + 1;
+      }
+    }
+    return Decoration.set(decos, true);
+  }
+  const decorationsMef = ViewPlugin.fromClass(class {
+    constructor(v) { this.decorations = decorerMef(v); }
+    update(u) { if (u.docChanged || u.viewportChanged) this.decorations = decorerMef(u.view); }
   }, { decorations: v => v.decorations });
 
   // ---- Blocs longs repliés en vignette ----
@@ -526,11 +723,14 @@
     historique(),
     EditorView.lineWrapping,
     decorationsCode,
+    decorationsMef,
     keymap.of([
       { key: 'Enter', run: () => toucheEntree() },
       { key: 'Tab', run: () => toucheTab(false) },
       { key: 'Shift-Tab', run: () => toucheTab(true) },
       { key: 'Backspace', run: () => toucheRetourArriere() },
+      { key: 'Mod-b', run: () => { basculerMarque('**'); return true; } },
+      { key: 'Mod-i', run: () => { basculerMarque('*'); return true; } },
       ...historyKeymap, ...defaultKeymap,
     ]),
     // Majuscule automatique (début de phrase) et correction du clavier, comme une zone de texte
@@ -549,8 +749,46 @@
       if (u.transactions.some(t => t.isUserEvent('input.paste'))) setTimeout(sortirDesPlis, 0);
       if (!interne) noterSaisie();
       surSaisie.forEach(f => f());
+      // Majuscule automatique : sur ce qui vient d'être tapé (pas un collage), après la composition du clavier
+      if (u.transactions.some(t => t.isUserEvent('input.type')) && !u.view.composing) {
+        const zones = [];
+        u.changes.iterChangedRanges((a, b, de, a2) => { if (a2 - de >= 1 && a2 - de <= 2) zones.push([de, a2]); });
+        if (zones.length) setTimeout(() => majusculeAuto(zones), 0);
+      }
+    }),
+    EditorView.domEventHandlers({
+      compositionend: (e, v) => { setTimeout(() => { const h = v.state.selection.main.head; majusculeAuto([[v.state.doc.lineAt(h).from, h]]); }, 0); return false; },
     }),
   ];
+
+  // ---- Majuscule automatique en début de phrase ----
+  // Partout : après le « ## » d'un titre (le clavier du téléphone ne la met pas). Sur PC, où rien
+  // n'est automatique : aussi en début de ligne (après une puce, un numéro, « > »), et après . ! ?
+  // suivis d'une espace (sauf abréviations : etc., ex., cf., M.…). Hors code. Ctrl+Z juste après
+  // la retire (la lettre reste en minuscule).
+  const ABREVIATION = /(?:^|[\s(])(?:etc|ex|cf|env|pp?|fig|vol|av|apr|resp|vs|e\.g|i\.e|no|art|chap|max|min|approx|réf|tél|mme|mlle|dr|st|\p{L})\.[ \t]+$/iu;
+  function debutDePhrase(avant) {
+    if (/^#{1,6}[ \t]+$/.test(avant)) return true;
+    if (tactile) return false;
+    if ((avant.match(/`/g) || []).length % 2) return false; // dans un `code`
+    if (/^[ \t]*(?:>[ \t]*)?(?:(?:[-*+•–—▪◦‣·]|\d+[.)]|[a-zA-Z]\))[ \t]+)?$/.test(avant)) return true;
+    return /(?:^|[^.])[.!?][)"»”’]*[ \t]+$/.test(avant) && !ABREVIATION.test(avant);
+  }
+  function majusculeAuto(zones) {
+    if (noteVerrouillee || maintenant() < rafaleJusqua) return; // texte collé ligne par ligne : intouché
+    const doc = vue.state.doc, { estCode } = analyse(doc), changes = [];
+    for (const [a, b] of zones) {
+      for (let p = Math.max(0, a); p < Math.min(b, doc.length); p++) {
+        const c = doc.sliceString(p, p + 1), C = c.toUpperCase();
+        if (!/\p{Ll}/u.test(c) || C.length !== 1) continue;
+        const ligne = doc.lineAt(p);
+        if (estCode[ligne.number - 1] || !debutDePhrase(ligne.text.slice(0, p - ligne.from))) continue;
+        changes.push({ from: p, to: p + 1, insert: C });
+      }
+    }
+    // « input.majuscule » : une étape d'annulation à part (Ctrl+Z la retire seule)
+    if (changes.length) vue.dispatch({ changes, userEvent: 'input.majuscule' });
+  }
   // Saisie classique (contenteditable) plutôt que l'API EditContext de Chrome : après un changement
   // d'onglet (vue.setState), EditContext garde l'ancien texte et refuse ensuite toute frappe
   // (« Invalid change range ») dans un onglet plus court, vide par exemple
@@ -594,13 +832,17 @@
   // Popup maison (remplace confirm/prompt du navigateur)
   const voile = document.getElementById('voile');
   const champ = document.getElementById('champ');
-  function popup({ message, valeurChamp, longueurMax, boutons, fermable = true }) {
+  // boutons : { texte, classe, valeur, faire } ; { section: 'Titre' } ouvre un groupe de boutons ;
+  // { fin: true } passe à la ligne (Annuler et OK restent ensemble, en bas)
+  function popup({ message, valeurChamp, indication = '', longueurMax, boutons, fermable = true, focusChamp = true }) {
     document.getElementById('message').textContent = message;
     champ.hidden = valeurChamp === undefined;
     champ.value = valeurChamp || '';
+    champ.placeholder = indication;
     if (longueurMax) champ.maxLength = longueurMax; else champ.removeAttribute('maxlength');
     const zone = document.getElementById('boutons');
     zone.replaceChildren();
+    zone.classList.toggle('groupes', boutons.some(b => b.section));
     voile.hidden = false;
     return new Promise(resoudre => {
       const fermer = valeur => {
@@ -609,7 +851,14 @@
         resoudre({ valeur, champ: champ.value.trim() });
       };
       // faire : exécuté pendant le toucher lui-même (partager, ouvrir un onglet l'exigent)
-      boutons.forEach(({ texte, classe, valeur, faire }) => {
+      boutons.forEach(({ texte, classe, valeur, faire, section, fin }) => {
+        if (section || fin) {
+          const d = document.createElement('div');
+          d.className = section ? 'section' : 'fin';
+          d.textContent = section || '';
+          zone.append(d);
+          return;
+        }
         const b = document.createElement('button');
         b.textContent = texte;
         if (classe) b.className = classe;
@@ -617,12 +866,12 @@
         zone.append(b);
       });
       // Entrée valide la fenêtre ; la frappe ne doit pas continuer vers l'éditeur qui reprend le focus
-      champ.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fermer(boutons[boutons.length - 1].valeur); } };
+      champ.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fermer(boutons.filter(b => !b.section && !b.fin).pop().valeur); } };
       if (fermable) {
         voile.onclick = e => { if (e.target === voile) fermer(null); };
         document.onkeydown = e => { if (e.key === 'Escape') fermer(null); };
       }
-      (champ.hidden ? zone.lastChild : champ).focus();
+      (champ.hidden || !focusChamp ? zone.lastChild : champ).focus();
     });
   }
 
@@ -1281,22 +1530,32 @@
     if (!fluxBloque && !document.hidden && (flux.readyState === EventSource.CLOSED || Date.now() - dernierSignal > 75000)) reprendre();
   }, 15000);
 
-  // ---- Onglets, comme dans un navigateur ----
-  // Ouvrir (+), fermer (×, Annuler pendant 5 s), glisser pour réordonner, renommer sur place.
-  // Titre : le nom choisi, sinon la première ligne de la note.
+  // ---- Onglets, comme dans un navigateur (grand écran) ; barre latérale des notes (téléphone) ----
+  // Ouvrir (+), fermer (×, Annuler pendant 5 s), glisser pour réordonner.
+  // Titre : le champ Titre en haut de la note (nom synchronisé), sinon la première ligne de la note.
   const listeOnglets = document.getElementById('liste-onglets');
+  const listeNotes = document.getElementById('liste-notes');
+  const champTitre = document.getElementById('titre-note');
   let edition = false, glisse = null, aGlisse = false;
 
   function titreAuto(o) {
     if (o.verrou) return '🔒';
     for (const l of o.texte.split('\n', 40)) {
       if (CLOTURE.test(l) || BALISE_OUVRE.test(l) || BALISE_FERME.test(l)) continue;
-      const t = l.replace(/^#+\s*/, '').replace(LISTE, '').replace(/[*_`]/g, '').trim();
-      if (t) return t.slice(0, 30);
+      const t = l.replace(/^(#+|>)\s*/, '').replace(LISTE, '').replace(/[*_`~]/g, '').trim();
+      if (t) return t.slice(0, 40);
     }
     return '';
   }
-  const titre = o => o.nom || titreAuto(o) || 'Nouvel onglet';
+  const titre = o => o.nom || titreAuto(o) || 'Nouvelle note';
+  const nbPiecesDe = o => pieces(o).filter(x => !o.masquees.has(x.id)).length;
+  // Sous le titre, dans la liste des notes : début de la note (si elle a un titre), pièces jointes
+  function detailsDe(o) {
+    if (o.verrou) return 'Chiffrée (clé absente)';
+    const n = nbPiecesDe(o), lignes = o.texte ? o.texte.split('\n').length : 0;
+    const debut = o.nom ? titreAuto(o) : '';
+    return [n && `📎 ${n}`, debut || (lignes ? `${lignes} ligne${lignes > 1 ? 's' : ''}` : 'Vide')].filter(Boolean).join(' · ');
+  }
 
   function creerOnglet(o) {
     const t = document.createElement('div');
@@ -1305,15 +1564,15 @@
     t.setAttribute('aria-selected', o === actif);
     t.dataset.n = o.numero;
     t.tabIndex = o === actif ? 0 : -1;
-    t.title = o === actif ? `${titre(o)} — toucher pour renommer` : titre(o);
+    t.title = o === actif ? `${titre(o)} — toucher pour modifier le titre` : titre(o);
     const s = document.createElement('span');
     s.className = 'titre';
     s.textContent = titre(o);
     const f = document.createElement('button');
     f.className = 'fermer';
     f.textContent = '×';
-    f.title = 'Fermer l\'onglet';
-    f.setAttribute('aria-label', 'Fermer l\'onglet');
+    f.title = 'Fermer la note';
+    f.setAttribute('aria-label', 'Fermer la note');
     f.tabIndex = -1;
     f.hidden = ordre.length < 2;
     f.addEventListener('pointerdown', e => e.stopPropagation());
@@ -1321,20 +1580,67 @@
     f.onclick = e => { e.stopPropagation(); fermerOnglet(o); };
     t.append(s, f);
     t.addEventListener('pointerdown', debutGlisser);
-    t.addEventListener('mousedown', e => { if (!edition) e.preventDefault(); }); // garder le focus dans la note
-    t.addEventListener('contextmenu', e => e.preventDefault());                   // appui long : glisser, pas de menu
+    t.addEventListener('mousedown', e => e.preventDefault()); // garder le focus dans la note
+    t.addEventListener('contextmenu', e => e.preventDefault()); // appui long : glisser, pas de menu
     t.onclick = () => {
-      if (aGlisse || edition) return;
-      if (o !== actif) choisir(o); else editerTitre(t, o);
+      if (aGlisse) return;
+      if (o !== actif) choisir(o); else editerTitre();
     };
-    t.onkeydown = e => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editerTitre(t, o); } };
+    t.onkeydown = e => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editerTitre(); } };
     return t;
+  }
+
+  // Une note dans la barre latérale : poignée (glisser), titre en entier (2 lignes), détails, ×
+  function creerItemNote(o) {
+    const li = document.createElement('li');
+    li.className = 'note-item';
+    li.dataset.n = o.numero;
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-current', o === actif);
+    li.setAttribute('aria-selected', o === actif);
+    const p = document.createElement('span');
+    p.className = 'poignee';
+    p.textContent = '⋮⋮';
+    p.title = 'Glisser pour déplacer';
+    p.hidden = ordre.length < 2;
+    p.addEventListener('pointerdown', glisserNote);
+    const textes = document.createElement('div');
+    textes.className = 'textes';
+    const t = document.createElement('div');
+    t.className = 'titre';
+    t.textContent = titre(o);
+    const d = document.createElement('div');
+    d.className = 'details';
+    d.textContent = detailsDe(o);
+    textes.append(t, d);
+    const f = document.createElement('button');
+    f.className = 'fermer';
+    f.textContent = '×';
+    f.title = 'Fermer la note';
+    f.setAttribute('aria-label', 'Fermer la note « ' + titre(o) + ' »');
+    f.hidden = ordre.length < 2;
+    f.onclick = e => { e.stopPropagation(); fermerOnglet(o); };
+    li.append(p, textes, f);
+    li.onclick = () => {
+      if (aGlisse) return;
+      if (o !== actif) choisir(o);
+      basculerPanneau(panneauNotes, false);
+    };
+    return li;
   }
 
   function afficherOnglets() {
     if (glisse || edition) return;
     listeOnglets.replaceChildren(...ordre.map(n => creerOnglet(parNom[n])));
-    document.getElementById('nouvel-onglet').hidden = ordre.length >= MAX_ONGLETS;
+    listeNotes.replaceChildren(...ordre.map(n => creerItemNote(parNom[n])));
+    const plein = ordre.length >= MAX_ONGLETS;
+    document.getElementById('nouvel-onglet').hidden = plein;
+    document.getElementById('ajout-note').hidden = plein;
+    document.getElementById('compte-notes').textContent = `${ordre.length}/${MAX_ONGLETS}`;
+    const nb = document.getElementById('nb-notes');
+    nb.textContent = ordre.length;
+    nb.hidden = ordre.length < 2;
+    majChampTitre();
     montrerOngletActif();
   }
   // La barre défile pour montrer l'onglet affiché en entier
@@ -1353,50 +1659,60 @@
       const o = parNom[t.dataset.n], s = t.querySelector('.titre');
       if (s && s.textContent !== titre(o)) { s.textContent = titre(o); t.title = titre(o); }
     });
+    listeNotes.querySelectorAll('.note-item').forEach(li => {
+      const o = parNom[li.dataset.n], t = li.querySelector('.titre'), d = li.querySelector('.details');
+      if (t.textContent !== titre(o)) t.textContent = titre(o);
+      const det = detailsDe(o);
+      if (d.textContent !== det) d.textContent = det;
+    });
+    majChampTitre();
   }
   const afficherNoms = majTitres;
 
-  // ---- Titre modifié sur place ----
-  function editerTitre(t, o) {
-    if (edition || glisse) return;
-    const s = t.querySelector('.titre'), champ = document.createElement('input');
-    champ.className = 'edition-titre';
-    champ.value = o.nom;
-    champ.placeholder = titreAuto(o) || 'Nom de l\'onglet';
-    champ.maxLength = 20;
-    champ.enterKeyHint = 'done';
-    champ.setAttribute('aria-label', 'Nom de l\'onglet');
-    const ajuster = () => { champ.size = Math.max(6, (champ.value || champ.placeholder).length + 1); };
-    ajuster();
-    edition = true;
-    s.replaceWith(champ);
-    champ.focus();
-    champ.select();
-    let fini = false;
-    const finir = valider => {
-      if (fini) return;
-      fini = true;
-      edition = false;
-      const nom = champ.value.slice(0, 20).trim();
-      if (valider && nom !== o.nom) { definirNom(o, nom, true); envoyerNom(o); }
-      afficherOnglets();
-    };
-    champ.oninput = ajuster;
-    champ.onkeydown = e => {
-      e.stopPropagation();
-      if (e.key === 'Enter') { e.preventDefault(); finir(true); if (!tactile) vue.focus(); }
-      if (e.key === 'Escape') { e.preventDefault(); finir(false); }
-    };
-    champ.onblur = () => finir(true);
-    champ.addEventListener('pointerdown', e => e.stopPropagation());
-    champ.onclick = e => e.stopPropagation();
+  // ---- Champ Titre, en haut de la note : son contenu est le nom de la note (synchronisé, chiffré) ----
+  // Vide : la première ligne de la note sert de titre (affichée en pâle dans le champ).
+  // 100 octets au plus : le nom chiffré doit tenir dans la limite des règles Firebase (200 caractères).
+  const bornerNom = t => { const enc = new TextEncoder(); while (enc.encode(t).length > 100) t = t.slice(0, -1); return t; };
+  let minuteurNom = null;
+  function majChampTitre() {
+    const o = actif;
+    if (!o) return;
+    champTitre.disabled = !!o.verrou;
+    const indication = titreAuto(o) || 'Titre';
+    if (champTitre.placeholder !== indication) champTitre.placeholder = indication;
+    if (document.activeElement !== champTitre && champTitre.value !== o.nom) champTitre.value = o.nom;
+  }
+  champTitre.maxLength = 80;
+  champTitre.addEventListener('input', () => {
+    const o = actif;
+    let borne = bornerNom(champTitre.value);
+    // PC : majuscule à la première lettre tapée (le clavier du téléphone la met lui-même)
+    if (!tactile && champTitre.selectionStart === 1 && /^\p{Ll}/u.test(borne) && borne[0].toUpperCase().length === 1) borne = borne[0].toUpperCase() + borne.slice(1);
+    if (borne !== champTitre.value) { const c = champTitre.selectionStart; champTitre.value = borne; champTitre.setSelectionRange(c, c); }
+    const nom = borne.replace(/\s+/g, ' ').trim();
+    if (nom !== o.nom) definirNom(o, nom, true);
+    clearTimeout(minuteurNom);
+    minuteurNom = setTimeout(() => envoyerNom(o), 600);
+  });
+  champTitre.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); vue.focus(); }
+    if (e.key === 'Escape') { e.preventDefault(); champTitre.blur(); }
+  });
+  champTitre.addEventListener('blur', () => {
+    const o = actif;
+    if (o.nomAEnvoyer) { clearTimeout(minuteurNom); envoyerNom(o); }
+    if (champTitre.value !== o.nom) champTitre.value = o.nom;
+  });
+  function editerTitre() {
+    champTitre.focus();
+    champTitre.select();
   }
 
   // ---- Glisser pour réordonner ----
   // Souris : on attrape et on déplace. Doigt : appui long (0,35 s), puis on glisse ;
   // sans appui long, le doigt fait défiler les onglets.
   function debutGlisser(e) {
-    if (e.button > 0 || edition || ordre.length < 2) return;
+    if (e.button > 0 || ordre.length < 2) return;
     const t = e.currentTarget, x0 = e.clientX, y0 = e.clientY, souris = e.pointerType === 'mouse';
     let enCours = false, minuteur = null;
     const demarrer = () => {
@@ -1445,6 +1761,83 @@
     addEventListener('pointercancel', finir);
   }
   listeOnglets.addEventListener('touchmove', e => { if (glisse) e.preventDefault(); }, { passive: false });
+
+  // Barre latérale : la poignée ⋮⋮ déplace la note (souris ou doigt, sans appui long)
+  function glisserNote(e) {
+    if (e.button > 0 || ordre.length < 2) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const li = e.currentTarget.closest('.note-item'), y0 = e.clientY, haut0 = li.getBoundingClientRect().top;
+    glisse = { li };
+    li.classList.add('glisse');
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    navigator.vibrate?.(10);
+    const bouger = ev => {
+      ev.preventDefault();
+      const freres = [...listeNotes.children], i = freres.indexOf(li), avant = freres[i - 1], apres = freres[i + 1];
+      const milieu = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+      if (apres && ev.clientY > milieu(apres)) listeNotes.insertBefore(apres, li);
+      else if (avant && ev.clientY < milieu(avant)) listeNotes.insertBefore(li, avant);
+      li.style.transform = '';
+      li.style.transform = `translateY(${haut0 + ev.clientY - y0 - li.getBoundingClientRect().top}px)`;
+    };
+    const finir = () => {
+      removeEventListener('pointermove', bouger);
+      removeEventListener('pointerup', finir);
+      removeEventListener('pointercancel', finir);
+      li.classList.remove('glisse');
+      li.style.transform = '';
+      glisse = null;
+      aGlisse = true;
+      setTimeout(() => { aGlisse = false; }, 60);
+      const nouvel = [...listeNotes.children].map(x => x.dataset.n);
+      if (nouvel.join() !== ordre.join()) modifierOrdre(l => [...nouvel.filter(n => l.includes(n)), ...l.filter(n => !nouvel.includes(n))]);
+      else afficherOnglets();
+    };
+    addEventListener('pointermove', bouger, { passive: false });
+    addEventListener('pointerup', finir);
+    addEventListener('pointercancel', finir);
+  }
+
+  // ---- Panneaux latéraux : notes (☰, à gauche) et pièces jointes (📎, à droite) ----
+  // Sur un très grand écran, le panneau des pièces jointes se range à droite de la note, sans voile.
+  const voilePanneau = document.getElementById('voile-panneau');
+  const panneauNotes = document.getElementById('panneau-notes'), panneauPieces = document.getElementById('panneau-pieces');
+  const tresLarge = matchMedia('(min-width: 1280px)'), large = matchMedia('(min-width: 700px)');
+  const ouvert = p => p.classList.contains('ouvert');
+  function majPanneaux() {
+    const fixe = ouvert(panneauPieces) && tresLarge.matches;
+    document.documentElement.classList.toggle('pieces-fixe', fixe);
+    voilePanneau.classList.toggle('visible', ouvert(panneauNotes) || (ouvert(panneauPieces) && !fixe));
+    document.getElementById('menu-notes').setAttribute('aria-expanded', ouvert(panneauNotes));
+    document.getElementById('bouton-pieces').setAttribute('aria-expanded', ouvert(panneauPieces));
+  }
+  function basculerPanneau(p, ouvrir = !ouvert(p)) {
+    if (ouvrir === ouvert(p)) return;
+    p.classList.toggle('ouvert', ouvrir);
+    if (ouvrir && p === panneauNotes && !tresLarge.matches) panneauPieces.classList.remove('ouvert');
+    if (ouvrir && p === panneauPieces) panneauNotes.classList.remove('ouvert');
+    if (p === panneauPieces) stock.ecrire('pieces-ouvert', ouvrir ? '1' : '');
+    if (ouvrir) {
+      if (document.activeElement && document.activeElement.closest?.('.cm-editor') && !large.matches) document.activeElement.blur(); // clavier fermé
+      if (p === panneauNotes) listeNotes.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+    }
+    majPanneaux();
+  }
+  const fermerPanneaux = () => {
+    basculerPanneau(panneauNotes, false);
+    if (!tresLarge.matches) basculerPanneau(panneauPieces, false);
+  };
+  document.getElementById('menu-notes').onclick = () => basculerPanneau(panneauNotes);
+  document.getElementById('bouton-pieces').onclick = () => basculerPanneau(panneauPieces);
+  document.querySelectorAll('.fermer-panneau').forEach(b => { b.onclick = () => basculerPanneau(b.closest('.panneau'), false); });
+  voilePanneau.onclick = fermerPanneaux;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && voile.hidden && document.getElementById('visionneuse').hidden && voilePanneau.classList.contains('visible')) fermerPanneaux();
+  });
+  tresLarge.addEventListener?.('change', majPanneaux);
+  large.addEventListener?.('change', () => { if (large.matches) basculerPanneau(panneauNotes, false); });
+  if (tresLarge.matches && stock.lire('pieces-ouvert')) basculerPanneau(panneauPieces, true);
 
   // ---- Ordre des onglets : modifié ici aussitôt, puis envoyé (conditionnel, rejoué si conflit) ----
   let etagOrdre = null, operationsOrdre = [], envoiOrdre = false;
@@ -1519,17 +1912,18 @@
   }
 
   async function nouvelOnglet() {
-    if (ordre.length >= MAX_ONGLETS) { annoncer(`${MAX_ONGLETS} onglets au plus`); return; }
+    if (ordre.length >= MAX_ONGLETS) { annoncer(`${MAX_ONGLETS} notes au plus`); return; }
     const n = EMPLACEMENTS.find(x => !ordre.includes(x)), o = parNom[n];
     // Un ancien contenu (onglet fermé ailleurs) ne doit pas réapparaître. L'onglet s'ouvre tout de suite
     // (vidé localement) : une frappe immédiate ne doit pas partir dans l'onglet précédent
     viderEmplacement(o);
     modifierOrdre(l => l.includes(n) || l.length >= MAX_ONGLETS ? l : [...l, n]);
     choisir(o);
-    vue.focus();
+    champTitre.focus(); // une nouvelle note commence par son titre (Entrée : passer au texte)
   }
   document.getElementById('nouvel-onglet').addEventListener('mousedown', e => e.preventDefault());
   document.getElementById('nouvel-onglet').onclick = nouvelOnglet;
+  document.getElementById('ajout-note').onclick = () => { nouvelOnglet(); basculerPanneau(panneauNotes, false); };
 
   function fermerOnglet(o) {
     if (ordre.length < 2) return;
@@ -1591,7 +1985,9 @@
   // ---- Interface ----
   function choisir(o) {
     if (typeof finirSuite === 'function' && suite) finirSuite();
+    if (actif !== o && actif.nomAEnvoyer) { clearTimeout(minuteurNom); envoyerNom(actif); }
     actif = o;
+    champTitre.value = o.nom; // même si le champ a le focus : c'est le titre de l'autre note
     chargerTexte(o.verrou ? '' : o.texte, !!o.verrou);
     afficherPieces();
     stock.ecrire(ESPACE + 'onglet-n', o.numero);
@@ -1809,6 +2205,13 @@
       remplacer(pos, pos, '\n' + /^[ \t]*/.exec(lignes[i])[0].slice(0, col));
       return true;
     }
+    const t0 = TITRE_MARQUE.exec(lignes[i]);
+    if (t0 && !lignes[i].slice(t0[0].length).trim() && col >= t0[0].length) { // titre vide : retiré
+      lignes[i] = '';
+      const c = decalageDe(lignes, i, 0);
+      appliquer(lignes, c, c);
+      return true;
+    }
     remplacer(pos, pos, '\n');
     const m = LISTE.exec(lignes[i]);
     if (!m || col < m[0].length) return true;
@@ -1830,6 +2233,13 @@
     if (note.selectionStart !== note.selectionEnd) return false;
     const lignes = note.value.split('\n');
     const [i, col] = pointer(lignes, note.selectionStart);
+    const t = TITRE_MARQUE.exec(lignes[i]);
+    if (t && /\s$/.test(t[0]) && col === t[0].length && t[1].length > 2 && !blocsDeCode(lignes).estCode[i]) { // ### → ##
+      lignes[i] = lignes[i].slice(1);
+      const c = decalageDe(lignes, i, col - 1);
+      appliquer(lignes, c, c);
+      return true;
+    }
     const m = LISTE.exec(lignes[i]);
     if (!m || col !== m[0].length || blocsDeCode(lignes).estCode[i]) return false;
     if (m[1]) { lignes[i] = lignes[i].replace(MOINS_UN_RETRAIT, ''); normaliser(lignes, i, i); }
@@ -1840,11 +2250,43 @@
     return true;
   }
 
+  // ---- Titres au clavier, comme les listes ----
+  // Tab : titre de niveau suivant (## → ### → ####) ; Maj+Tab : niveau précédent (pas en dessous de ##).
+  // Tab sur une ligne vide juste sous un titre : sous-titre (« ## Contexte », Entrée, Tab → « ### »).
+  // Entrée sur un titre vide (« ## » seul) : le retire ; Retour arrière juste après « ### » : remonte d'un niveau.
+  const TITRE_MARQUE = /^(#{1,6})(?:[ \t]+|$)/, NIVEAU_TITRE_MAX = 4;
+  function niveauTitre(lignes, i0, i1, retirer) {
+    const titres = [];
+    for (let i = i0; i <= i1; i++) if (TITRE_MARQUE.test(lignes[i])) titres.push(i);
+    if (!titres.length) {
+      // ligne vide sous un titre : Tab en fait un sous-titre
+      const prec = i0 > 0 && TITRE_MARQUE.exec(lignes[i0 - 1]);
+      if (retirer || i0 !== i1 || lignes[i0].trim() || !prec) return false;
+      const n = Math.min(NIVEAU_TITRE_MAX, prec[1].length + 1);
+      lignes[i0] = '#'.repeat(n) + ' ';
+      appliquer(lignes, decalageDe(lignes, i0, n + 1), decalageDe(lignes, i0, n + 1));
+      return true;
+    }
+    const pos = note.selectionStart, [ic, col] = pointer(lignes, pos), avant = lignes.slice();
+    titres.forEach(i => {
+      const m = TITRE_MARQUE.exec(lignes[i]), n = m[1].length, corps = lignes[i].slice(m[0].length);
+      const nouveau = retirer ? Math.max(2, Math.min(n, NIVEAU_TITRE_MAX + 1) - 1) : Math.min(NIVEAU_TITRE_MAX, n + 1);
+      lignes[i] = '#'.repeat(nouveau) + ' ' + corps;
+    });
+    if (lignes.every((l, i) => l === avant[i])) return true; // déjà au niveau le plus haut ou le plus bas
+    if (note.selectionStart === note.selectionEnd) {
+      const c = decalageDe(lignes, ic, Math.max(0, lignes[ic].length - (avant[ic].length - col)));
+      appliquer(lignes, c, c);
+    } else appliquer(lignes, decalageDe(lignes, i0, 0), decalageDe(lignes, i1, lignes[i1].length));
+    return true;
+  }
+
   // Tab / Maj+Tab : décalent les éléments de liste, 2 espaces dans le code ; ailleurs, rôle normal
   function toucheTab(retirer) {
     const lignes = note.value.split('\n');
     const [i0] = pointer(lignes, note.selectionStart), [i1] = pointer(lignes, note.selectionEnd);
     if (blocsDeCode(lignes).estCode[i0]) { tabulerCode(lignes, i0, i1, retirer); return true; }
+    if (niveauTitre(lignes, i0, i1, retirer)) return true;
     if (!lignes.slice(i0, i1 + 1).some(l => LISTE.test(l))) return false;
     decaler(retirer ? -1 : 1);
     return true;
@@ -2041,7 +2483,7 @@
       const base = { id: x.id, n: x.n, t: x.t, c: x.c };
       try {
         const d = await dechiffrerDescription(x.e, x.c);
-        const ouverte = { ...base, f: d.f, o: d.o, b: d.b, w: d.w, h: d.h, mini: d.mini, s: d.s, z: d.z };
+        const ouverte = { ...base, f: d.f, o: d.o, b: d.b, w: d.w, h: d.h, mini: d.mini, s: d.s, z: d.z, nom: typeof d.nom === 'string' ? d.nom.slice(0, 120) : undefined };
         Object.keys(ouverte).forEach(k => ouverte[k] === undefined && delete ouverte[k]);
         if (descriptionValide(ouverte)) return ouverte;
       } catch {}
@@ -2182,7 +2624,7 @@
     const charge = z ? await chiffrer(joindre([2], await compresser(p.donnees)), empreinte)
       : await chiffrerContenu(p.donnees, estTexte, empreinte);
     const description = p.f ? { f: p.f, o: p.o, s: charge.length, ...(p.b ? { b: 1 } : {}), ...(z ? { z: 1 } : {}) }
-      : { w: p.w, h: p.h, mini: p.mini, o: p.donnees.length, s: charge.length };
+      : { w: p.w, h: p.h, mini: p.mini, o: p.donnees.length, s: charge.length, ...(p.nom ? { nom: p.nom } : {}) };
     return { charge, description, empreinte };
   }
   // Entrée d'index d'une pièce préparée (description chiffrée)
@@ -2255,38 +2697,267 @@
     });
   }
 
-  // ---- Cartes sous la note (vignettes d'images, fichiers) ----
-  const zonePieces = document.getElementById('pieces');
+  // ---- Panneau des pièces jointes (vignettes d'images, fichiers) ----
+  const listePieces = document.getElementById('liste-pieces');
   const enKo = n => n < 1024 ? `${n} o` : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1048576).toFixed(1).replace('.', ',')} Mo`;
+  const piecesVisibles = o => pieces(o).map(x => x.statut ? x : { ...x, statut: 'ok' }).filter(x => !o.masquees.has(x.id));
+  // Nom de fichier d'une image (les images n'ont pas de nom) : image-1.webp, image-2.jpeg…
+  const extensionImage = d => (/^data:image\/(\w+)/.exec(d || '') || [, 'webp'])[1].replace('jpeg', 'jpg');
+  const numeroImage = (o, x) => pieces(o).filter(y => !y.f && !y.verrou).findIndex(y => y.id === x.id) + 1;
+  const nomAffiche = (o, x) => x.verrou ? 'Pièce chiffrée' : x.f || x.nom || `Image ${numeroImage(o, x)}`;
+  const nomImage = (o, x) => (x.nom ? x.nom.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\.(webp|jpe?g|png|gif)$/i, '').trim() : '') + ''
+    || `image-${numeroImage(o, x)}`;
+  const nomImageFichier = (o, x) => `${nomImage(o, x)}.${extensionImage(contenus.get(x.id))}`;
 
+  let pieceEnEdition = null; // nom de pièce en cours de modification : la liste n'est pas redessinée
   function afficherPieces() {
-    const o = actif, liste = pieces(o).map(x => x.statut ? x : { ...x, statut: 'ok' }).filter(x => !o.masquees.has(x.id));
-    zonePieces.hidden = !liste.length;
-    zonePieces.replaceChildren(...liste.map(x => {
-      const b = document.createElement('button'), quoi = x.f || x.verrou ? 'le fichier' : 'l\'image';
-      b.className = (x.f || x.verrou ? 'fichier ' : '') + (x.statut === 'ok' ? '' : x.statut === 'erreur' ? 'erreur' : 'envoi');
+    const o = actif, liste = piecesVisibles(o);
+    // Pastille du bouton 📎 : nombre de pièces ; gris animé pendant un envoi, rouge en cas d'échec
+    const bouton = document.getElementById('bouton-pieces'), nb = document.getElementById('nb-pieces');
+    nb.textContent = liste.length;
+    nb.hidden = !liste.length;
+    bouton.classList.toggle('envoi', liste.some(x => x.statut === 'envoi' || x.statut === 'prep'));
+    bouton.classList.toggle('erreur', liste.some(x => x.statut === 'erreur'));
+    bouton.title = liste.length ? `Pièces jointes (${liste.length})` : 'Pièces jointes';
+    document.getElementById('compte-pieces').textContent = liste.length ? liste.length : '';
+    document.getElementById('p-un-par-un').disabled = document.getElementById('p-archive').disabled = !liste.some(x => !x.verrou);
+    if (!liste.length) {
+      const v = document.createElement('li');
+      v.className = 'vide';
+      v.textContent = 'Aucune pièce jointe dans cette note. 📎 Ajouter, glisser-déposer un fichier, ou coller une capture (Ctrl+V).';
+      listePieces.replaceChildren(v);
+      majTitres();
+      return;
+    }
+    if (pieceEnEdition && liste.some(x => x.id === pieceEnEdition)) { majTitres(); return; }
+    listePieces.replaceChildren(...liste.map(x => {
+      const li = document.createElement('li'), quoi = x.f || x.verrou ? 'le fichier' : 'l\'image';
+      li.className = 'piece ' + (x.statut === 'ok' ? '' : x.statut === 'erreur' ? 'erreur' : 'envoi');
+      const b = document.createElement('button');
+      b.className = 'ouvrir';
       b.title = x.statut === 'erreur' ? 'Envoi impossible : toucher pour réessayer' : x.verrou ? 'Pièce chiffrée : clé absente sur cet appareil'
         : x.f ? `${x.f} : ${x.b ? 'ouvrir, télécharger, partager…' : 'télécharger, copier, insérer…'}` : 'Voir l\'image';
-      if (x.f || x.verrou) {
-        const nom = document.createElement('span'), taille = document.createElement('span');
-        nom.className = 'nom'; nom.textContent = x.verrou ? '🔒 Pièce chiffrée' : `${iconeDe(x)} ${x.f}`;
-        taille.className = 'taille';
-        taille.textContent = x.verrou ? 'clé absente' : x.statut === 'envoi' && x.progres !== undefined ? `envoi ${x.progres} %` : enKo(x.o);
-        b.append(nom, taille);
+      const ap = document.createElement('span');
+      ap.className = 'apercu';
+      if (x.mini) { const img = document.createElement('img'); img.src = x.mini; img.alt = ''; ap.append(img); }
+      else ap.textContent = x.verrou ? '🔒' : iconeDe(x);
+      const textes = document.createElement('div'), nom = document.createElement('span'), taille = document.createElement('span');
+      textes.className = 'textes';
+      nom.className = 'nom';
+      nom.textContent = nomAffiche(o, x);
+      // Toucher le nom : le renommer (pièce déjà envoyée seulement)
+      const renommable = !x.verrou && x.statut === 'ok' && o.distantes.some(y => y.id === x.id);
+      if (renommable) {
+        nom.classList.add('renommable');
+        nom.title = 'Toucher pour renommer';
+        nom.setAttribute('role', 'button');
+        nom.tabIndex = 0;
+        nom.onclick = () => editerNomPiece(o, x, nom);
+        nom.onkeydown = e => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editerNomPiece(o, x, nom); } };
       }
-      if (x.mini) { const img = document.createElement('img'); img.src = x.mini; img.alt = ''; b.append(img); }
-      const croix = document.createElement('span');
-      croix.className = 'croix';
+      taille.className = 'taille';
+      taille.textContent = x.verrou ? 'clé absente' : x.statut === 'erreur' ? 'envoi impossible · toucher pour réessayer'
+        : x.statut !== 'ok' ? (x.progres !== undefined ? `envoi ${x.progres} %` : 'envoi…')
+        : x.f ? enKo(x.o) : [x.w && `${x.w}×${x.h}`, x.o && enKo(Math.round(x.o * 3 / 4))].filter(Boolean).join(' · ');
+      textes.append(nom, taille);
+      b.append(ap);
+      b.onclick = () => x.statut === 'erreur' ? televerser(o, x) : x.verrou ? expliquerVerrou() : x.f ? ouvrirFichier(o, x.id) : ouvrirImage(o, x.id);
+      taille.onclick = b.onclick;
+      li.append(b, textes);
+      if (!x.verrou) {
+        const t = document.createElement('button');
+        t.className = 'action';
+        t.textContent = '⬇';
+        t.title = 'Télécharger ' + quoi;
+        t.setAttribute('aria-label', t.title);
+        t.onclick = () => telechargerPiece(o, x);
+        li.append(t);
+      }
+      const croix = document.createElement('button');
+      croix.className = 'action supprimer';
       croix.textContent = '×';
       croix.title = 'Supprimer ' + quoi;
-      croix.setAttribute('role', 'button');
       croix.setAttribute('aria-label', 'Supprimer ' + quoi);
-      croix.onclick = e => { e.stopPropagation(); supprimerPiecesDiffere(o, [x.id], x.f || x.verrou ? 'Fichier supprimé' : 'Image supprimée'); };
-      b.append(croix);
-      b.addEventListener('mousedown', e => e.preventDefault());
-      b.onclick = () => x.statut === 'erreur' ? televerser(o, x) : x.verrou ? expliquerVerrou() : x.f ? ouvrirFichier(o, x.id) : ouvrirImage(o, x.id);
-      return b;
+      croix.onclick = () => supprimerPiecesDiffere(o, [x.id], x.f || x.verrou ? 'Fichier supprimé' : 'Image supprimée');
+      li.append(croix);
+      return li;
     }));
+    majTitres();
+  }
+
+  // ---- Renommer une pièce jointe : sur place, enregistré tout seul (pause de frappe, Entrée, ou en quittant le champ) ----
+  // Le nom est dans la description chiffrée de la pièce (index de l'onglet). Fichier binaire (PDF, zip…) :
+  // son extension est gardée (elle dit comment l'ouvrir). Image : nom sans extension (ajoutée au téléchargement).
+  const extensionDe = n => (/\.[a-z0-9]{1,8}$/i.exec(n) || [''])[0];
+  function nomValide(x, saisi) {
+    let n = saisi.replace(/[\u0000-\u001f\\/]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!n) return null;
+    if (x.f && x.b) { const ext = extensionDe(x.f); if (ext && extensionDe(n).toLowerCase() !== ext.toLowerCase()) n = (n + ext).slice(-150); }
+    if (x.f && !x.b && !extensionDe(n)) n += extensionDe(x.f); // fichier texte : .txt, .json… si aucune extension
+    return n;
+  }
+  async function renommerPiece(o, x, saisi) {
+    const nouveau = nomValide(x, saisi);
+    if (!nouveau || nouveau === (x.f || x.nom)) return false;
+    const cles = ['f', 'o', 'b', 'w', 'h', 'mini', 's', 'z', 'nom'], d = {};
+    cles.forEach(k => { if (x[k] !== undefined) d[k] = x[k]; });
+    if (x.f) d.f = nouveau; else d.nom = nouveau;
+    const e = x.c ? await chiffrerDescription(d, x.c) : null; // même clé que le contenu de la pièce
+    await modifierIndex(o, liste => liste.map(y => y.id !== x.id ? y : e ? { ...y, e } : { ...y, ...(x.f ? { f: nouveau } : { nom: nouveau }) }));
+    return true;
+  }
+  function editerNomPiece(o, x, span) {
+    if (pieceEnEdition) return;
+    pieceEnEdition = x.id;
+    const champ = document.createElement('input');
+    champ.className = 'renommer';
+    champ.value = x.f || x.nom || '';
+    champ.placeholder = nomAffiche(o, x);
+    champ.maxLength = 120;
+    champ.enterKeyHint = 'done';
+    champ.setAttribute('aria-label', 'Nom de la pièce jointe');
+    span.replaceWith(champ);
+    champ.focus();
+    // le nom sans l'extension est sélectionné (comme dans un explorateur de fichiers)
+    const ext = x.f ? extensionDe(x.f) : '';
+    champ.setSelectionRange(0, champ.value.length - (ext && champ.value.endsWith(ext) ? ext.length : 0));
+    let minuteur = null, envoi = Promise.resolve(), dernier = champ.value;
+    const enregistrer = () => {
+      clearTimeout(minuteur);
+      const v = champ.value;
+      if (v === dernier || !nomValide(x, v)) return envoi;
+      dernier = v;
+      envoi = envoi.then(async () => {
+        const courant = pieces(o).find(y => y.id === x.id) || x; // entrée à jour (après un renommage précédent)
+        try { if (await renommerPiece(o, courant, v)) annoncer('Nom enregistré ✓'); }
+        catch { annoncer('Renommage impossible (réseau) : réessayer'); }
+      });
+      return envoi;
+    };
+    champ.oninput = () => { clearTimeout(minuteur); minuteur = setTimeout(enregistrer, 1000); };
+    let fini = false;
+    const finir = async garder => {
+      if (fini) return;
+      fini = true;
+      clearTimeout(minuteur);
+      if (garder) await enregistrer();
+      pieceEnEdition = null;
+      afficherPieces();
+    };
+    champ.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); finir(true); }
+      if (e.key === 'Escape') { e.preventDefault(); finir(dernier !== (x.f || x.nom || '')); }
+    };
+    champ.onblur = () => finir(true);
+  }
+
+  // ---- Télécharger : une pièce, toutes l'une après l'autre, ou une seule archive .zip ----
+  // Contenu d'une pièce (téléchargé d'abord s'il n'est pas encore sur l'appareil)
+  async function contenuPiece(o, x) {
+    if (!contenus.has(x.id)) await telechargerPieces(o, x.id);
+    return contenus.get(x.id);
+  }
+  // Fichier prêt à enregistrer (ou à mettre dans l'archive), ou null si le contenu manque
+  async function fichierPiece(o, x) {
+    const contenu = await contenuPiece(o, x);
+    if (contenu === undefined) return null;
+    if (!x.f) { const blob = await versBlob(contenu); return new File([blob], nomImageFichier(o, x), { type: blob.type }); }
+    return x.b ? fichierBinaire(x, contenu) : fichierDe(x, contenu);
+  }
+  async function telechargerPiece(o, x) {
+    if (!contenus.has(x.id)) annoncer(`Téléchargement de « ${x.f || 'l\'image'} »…`);
+    const f = await fichierPiece(o, x);
+    if (f) enregistrerFichier(f); else annoncer('Pas encore téléchargé (réseau) : réessayer');
+  }
+  const aTelecharger = o => piecesVisibles(o).filter(x => !x.verrou && x.statut !== 'erreur');
+  // Chaque pièce, l'une après l'autre (le navigateur peut demander d'autoriser plusieurs téléchargements)
+  async function toutTelechargerUnParUn() {
+    const o = actif, liste = aTelecharger(o);
+    if (!liste.length) return;
+    let faits = 0, rates = 0;
+    for (const x of liste) {
+      annoncer(`Téléchargement ${faits + rates + 1}/${liste.length}…`);
+      const f = await fichierPiece(o, x).catch(() => null);
+      if (!f) { rates++; continue; }
+      enregistrerFichier(f);
+      faits++;
+      await new Promise(ok => setTimeout(ok, 400));
+    }
+    annoncer(`${faits} fichier${faits > 1 ? 's' : ''} téléchargé${faits > 1 ? 's' : ''}` + (rates ? ` · ${rates} indisponible${rates > 1 ? 's' : ''} (réseau)` : '')
+      + (liste.length > 1 && !tactile ? ' (autoriser les téléchargements multiples si le navigateur le demande)' : ''));
+  }
+  // Une seule archive .zip : la note (en .md, si elle n'est pas vide) et toutes ses pièces jointes
+  const nomDeFichier = t => (t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'note');
+  async function telechargerArchive() {
+    const o = actif, liste = aTelecharger(o);
+    if (!liste.length) return;
+    annoncer(`Préparation de l'archive (${liste.length} pièce${liste.length > 1 ? 's' : ''})…`, { texte: '…', duree: 120000, faire: () => {} });
+    const fichiers = [], pris = new Set();
+    const unique = nom => {
+      let n = nom;
+      for (let k = 2; pris.has(n.toLowerCase()); k++) n = nom.replace(/(\.[^.]*)?$/, m => `-${k}${m}`);
+      pris.add(n.toLowerCase());
+      return n;
+    };
+    const texte = o === actif ? note.value : o.texte;
+    if (texte.trim() && !o.verrou) fichiers.push({ nom: unique(nomDeFichier(titre(o)) + '.md'), octets: new TextEncoder().encode(texte) });
+    let rates = 0;
+    for (const x of liste) {
+      const f = await fichierPiece(o, x).catch(() => null);
+      if (!f) { rates++; continue; }
+      fichiers.push({ nom: unique(f.name), octets: new Uint8Array(await f.arrayBuffer()) });
+    }
+    const zip = await creerZip(fichiers);
+    enregistrerFichier(new File([zip], nomDeFichier(titre(o)) + '.zip', { type: 'application/zip' }));
+    annoncer(`Archive téléchargée : ${fichiers.length} fichier${fichiers.length > 1 ? 's' : ''} · ${enKo(zip.size)}`
+      + (rates ? ` · ${rates} pièce${rates > 1 ? 's' : ''} indisponible${rates > 1 ? 's' : ''} (réseau)` : ''));
+  }
+  document.getElementById('p-un-par-un').onclick = toutTelechargerUnParUn;
+  document.getElementById('p-archive').onclick = telechargerArchive;
+  document.getElementById('p-ajouter').onclick = () => document.getElementById('choix-fichiers').click();
+
+  // Archive ZIP (format standard, lu partout) : les fichiers déjà compressés (images, PDF, archives,
+  // documents Office…) sont rangés tels quels, les autres compressés (deflate) si le navigateur le permet
+  const TABLE_CRC = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  const crc32 = o => { let c = 0xFFFFFFFF; for (let i = 0; i < o.length; i++) c = TABLE_CRC[(c ^ o[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const DEJA_COMPRESSE = /\.(jpe?g|png|webp|gif|avif|heic|pdf|zip|7z|rar|gz|tgz|bz2|xz|zst|docx|xlsx|pptx|odt|ods|odp|epub|jar|apk|mp3|m4a|ogg|opus|flac|mp4|m4v|mov|webm|mkv|avi|woff2?)$/i;
+  async function creerZip(fichiers) {
+    const deflate = typeof CompressionStream === 'function' ? (() => { try { new CompressionStream('deflate-raw'); return true; } catch { return false; } })() : false;
+    const d = new Date(), heure = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const jour = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const parties = [], central = [];
+    let decalage = 0;
+    for (const { nom, octets } of fichiers) {
+      const n = new TextEncoder().encode(nom), crc = crc32(octets);
+      let donnees = octets, methode = 0;
+      if (deflate && !DEJA_COMPRESSE.test(nom) && octets.length > 100) {
+        const c = new Uint8Array(await new Response(new Blob([octets]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+        if (c.length < octets.length) { donnees = c; methode = 8; }
+      }
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true); // noms en UTF-8
+      local.setUint16(8, methode, true); local.setUint16(10, heure, true); local.setUint16(12, jour, true);
+      local.setUint32(14, crc, true); local.setUint32(18, donnees.length, true); local.setUint32(22, octets.length, true);
+      local.setUint16(26, n.length, true); local.setUint16(28, 0, true);
+      parties.push(new Uint8Array(local.buffer), n, donnees);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint16(10, methode, true); c.setUint16(12, heure, true); c.setUint16(14, jour, true);
+      c.setUint32(16, crc, true); c.setUint32(20, donnees.length, true); c.setUint32(24, octets.length, true);
+      c.setUint16(28, n.length, true); c.setUint32(42, decalage, true);
+      central.push(new Uint8Array(c.buffer), n);
+      decalage += 30 + n.length + donnees.length;
+    }
+    const tailleCentral = central.reduce((t, p) => t + p.length, 0);
+    const fin = new DataView(new ArrayBuffer(22));
+    fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, fichiers.length, true); fin.setUint16(10, fichiers.length, true);
+    fin.setUint32(12, tailleCentral, true); fin.setUint32(16, decalage, true);
+    return new Blob([...parties, ...central, new Uint8Array(fin.buffer)], { type: 'application/zip' });
   }
 
   // ---- Images ----
@@ -2376,6 +3047,7 @@
     fermerImage();
     supprimerPiecesDiffere(o, [id], 'Image supprimée');
   };
+  document.getElementById('v-telecharger').onclick = () => { const { o, id } = imageVue, x = pieces(o).find(y => y.id === id); if (x) telechargerPiece(o, x); };
   document.getElementById('v-copier').onclick = async () => {
     const donnees = contenus.get(imageVue.id);
     if (!donnees) { annoncer('Image en cours de téléchargement…'); return; }
@@ -2668,25 +3340,33 @@
   const nomBalise = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9_-]+/g, '_').replace(/^[^a-z]+|_+$/g, '');
 
-  async function boutonBalise() {
+  // Bouton « Insérer » : une balise autour de la sélection (ou de la ligne), ou un modèle de prompt
+  async function boutonInserer() {
     const lignes = note.value.split('\n'), { estCode } = blocsDeCode(lignes);
     const debut = note.selectionStart, fin = note.selectionEnd;
     const [i0] = pointer(lignes, debut);
     const dans = balisesDe(lignes, estCode).filter(b => i0 >= b.debut && i0 <= b.fin).sort((a, b) => b.debut - a.debut)[0];
     const r = await popup({
-      message: 'Balise autour de la sélection (ou de la ligne). Choisir un nom, ou en taper un :',
+      message: 'Balise <nom>…</nom> autour de la sélection (ou de la ligne) : elle délimite un texte collé pour Claude. Choisir un nom ou en taper un ; ou insérer un modèle de prompt.',
       valeurChamp: '',
+      indication: 'autre nom de balise…',
       longueurMax: 30,
+      focusChamp: !tactile, // sur téléphone, pas de clavier tant qu'on ne touche pas le champ
       boutons: [
+        { section: 'Balise' },
         ...SUGGESTIONS_BALISES.map(n => ({ texte: n, valeur: n })),
         ...(dans ? [{ texte: `Retirer <${dans.nom}>`, classe: 'danger', valeur: '__retirer' }] : []),
+        { section: 'Modèle de prompt' },
+        ...MODELES.map((m, i) => ({ texte: m.nom, valeur: '__modele' + i })),
+        { fin: true },
         { texte: 'Annuler', classe: 'annuler', valeur: null },
         { texte: 'OK', classe: 'principal', valeur: '__ok' },
       ],
     });
-    if (!r.valeur) return;
+    if (!r.valeur || (r.valeur === '__ok' && !r.champ)) return;
     await new Promise(ok => setTimeout(ok, 0)); // laisser finir l'événement clavier qui a fermé la fenêtre
     note.setSelectionRange(debut, fin);
+    if (r.valeur.startsWith('__modele')) { insererModele(MODELES[+r.valeur.slice(8)]); return; }
     if (r.valeur === '__retirer') { retirerBalise(dans); return; }
     const nom = nomBalise(r.valeur === '__ok' ? r.champ : r.valeur);
     if (!nom) { if (r.valeur === '__ok') annoncer('Nom de balise invalide'); return; }
@@ -2728,13 +3408,9 @@
     { nom: 'Avec exemple', texte: '## Tâche\n\n\n<exemple>\n\n</exemple>\n\n## Format de réponse attendu\n' },
   ];
 
-  async function boutonModele() {
-    const r = await popup({
-      message: 'Insérer un modèle de prompt (les parties laissées vides ne sont pas copiées) :',
-      boutons: [...MODELES.map((m, i) => ({ texte: m.nom, valeur: i })), { texte: 'Annuler', classe: 'annuler', valeur: null }],
-    });
-    if (r.valeur === null || r.valeur === undefined) return;
-    const m = MODELES[r.valeur], v = note.value;
+  // Les parties laissées vides ne sont pas copiées
+  function insererModele(m) {
+    const v = note.value;
     const pos = note.selectionEnd;
     // une ligne vide avant et après le modèle
     const avant = pos === 0 || !v.slice(0, pos).trim() ? '' : v[pos - 1] !== '\n' ? '\n\n' : pos >= 2 && v[pos - 2] !== '\n' ? '\n' : '';
@@ -2744,8 +3420,74 @@
     const c = debut + avant.length + m.texte.indexOf('\n') + 1; // 1re ligne vide, sous le 1er titre
     note.setSelectionRange(c, c);
   }
-  document.getElementById('balise').onclick = boutonBalise;
-  document.getElementById('modele').onclick = boutonModele;
+  document.getElementById('inserer').onclick = boutonInserer;
+
+  // ---- Mise en forme (menu Aa, repliable) : Markdown, que Claude comprend ----
+  // Gras **…**, italique *…*, barré ~~…~~, code `…` : autour de la sélection (ou du mot au curseur) ;
+  // un second appui les retire. Titre « ## » et citation « > » : en début de ligne.
+  const barreMef = document.getElementById('barre-mef'), boutonMef = document.getElementById('mise-en-forme');
+  function montrerMef(ouvrir) {
+    barreMef.hidden = !ouvrir;
+    boutonMef.setAttribute('aria-expanded', ouvrir);
+    stock.ecrire('mise-en-forme', ouvrir ? '1' : '');
+  }
+  boutonMef.onclick = () => montrerMef(barreMef.hidden);
+  montrerMef(!!stock.lire('mise-en-forme'));
+
+  function basculerMarque(m) {
+    if (noteVerrouillee) return;
+    const v = note.value;
+    let d = note.selectionStart, f = note.selectionEnd;
+    if (d === f) { // pas de sélection : le mot au curseur
+      const ligne = vue.state.doc.lineAt(d), col = d - ligne.from;
+      const avant = /[\p{L}\p{N}'’-]*$/u.exec(ligne.text.slice(0, col))[0], apres = /^[\p{L}\p{N}'’-]*/u.exec(ligne.text.slice(col))[0];
+      if (avant || apres) { d -= avant.length; f += apres.length; }
+    }
+    // espaces de la sélection laissés dehors (« *mot *» ne serait pas de l'italique)
+    while (d < f && /\s/.test(v[d])) d++;
+    while (f > d && /\s/.test(v[f - 1])) f--;
+    const l = m.length, dedans = v.slice(d, f);
+    if (d === f && v.slice(d - l, d + l) === m + m) { remplacer(d - l, d + l, ''); return; } // paire vide : retirée
+    let entoure;
+    if (m[0] === '*') { // « * » et « ** » se partagent l'étoile : ***mot*** est gras et italique
+      const k = Math.min(/\**$/.exec(v.slice(Math.max(0, d - 3), d))[0].length, /^\**/.exec(v.slice(f, f + 3))[0].length);
+      entoure = m === '*' ? k % 2 === 1 : k >= 2;
+    } else entoure = v.slice(d - l, d) === m && v.slice(f, f + l) === m;
+    if (entoure) {
+      remplacer(d - l, f + l, dedans);                       // déjà autour : retirés
+      note.setSelectionRange(d - l, f - l);
+    } else if (dedans.length >= 2 * l && dedans.startsWith(m) && dedans.endsWith(m)) {
+      remplacer(d, f, dedans.slice(l, -l));                  // sélectionnés avec le texte : retirés
+      note.setSelectionRange(d, f - 2 * l);
+    } else {
+      remplacer(d, f, m + dedans + m);
+      if (d === f) note.setSelectionRange(d + l, d + l);     // rien à entourer : curseur entre les signes
+      else note.setSelectionRange(d + l, f + l);
+    }
+  }
+  // Début de ligne : « ## » (puis « ### », puis rien) ou « > »
+  function basculerDebutLigne(type) {
+    if (noteVerrouillee) return;
+    transformer((l, i0, i1) => {
+      const titres = type === 'titre';
+      const concernees = [];
+      for (let i = i0; i <= i1; i++) if (i0 === i1 || l[i].trim()) concernees.push(i);
+      const tous = concernees.every(i => (titres ? TITRE_DEBUT : CITATION).test(l[i]));
+      concernees.forEach(i => {
+        if (titres) {
+          const m = TITRE_DEBUT.exec(l[i]), n = m ? m[1].length : 0;
+          const corps = l[i].slice(m ? m[0].length : 0).replace(LISTE, '');
+          l[i] = !tous ? '## ' + corps : n === 2 ? '### ' + corps : corps;
+        } else {
+          l[i] = tous ? l[i].replace(CITATION, '') : '> ' + l[i].replace(CITATION, '');
+        }
+      });
+    });
+  }
+  const TITRE_DEBUT = /^(#{1,6})(?:[ \t]+|$)/;
+  [['f-gras', '**'], ['f-italique', '*'], ['f-barre', '~~'], ['f-code', '`']].forEach(([id, m]) => { document.getElementById(id).onclick = () => basculerMarque(m); });
+  document.getElementById('f-titre').onclick = () => basculerDebutLigne('titre');
+  document.getElementById('f-citation').onclick = () => basculerDebutLigne('citation');
 
 
   // Texte copié : sans éléments de liste vides ni espaces en fin de ligne (le code est laissé tel quel)

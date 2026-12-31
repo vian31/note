@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.4** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
+**Version actuelle : v1.5.3** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
 d'elle-même : quand une version plus récente est publiée, elle se recharge en arrière-plan ou au
 retour sur l'appli (si rien n'attend d'être envoyé), sinon un message propose « Recharger ».
 ⚙ Réglages › **Charger la dernière version** force la mise à jour (caches de l'appli et des pièces
@@ -17,13 +17,13 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
 
 ## Utilisation
 
-- **Onglets** façon navigateur, jusqu'à 10 : **+** pour ouvrir, **×** pour fermer (Annuler pendant
-  5 s), glisser pour réordonner (souris ; au doigt : appui long puis glisser), toucher l'onglet
-  affiché pour le renommer sur place ; sans nom, le titre est la 1re ligne de la note. L'onglet
-  affiché montre son titre en entier, les autres se serrent. Ordre synchronisé entre appareils.
-- **Barre** : mise en forme `•` `1.` `</>` `📎` Balise Modèle, puis actions Effacer Copier Coller
-  (deux rangées sur téléphone, une seule à gauche/droite sur PC) ; ⚙ réglages et point d'état
-  en haut. Sur PC, colonne centrée.
+- **Notes**, jusqu'à 10 : sur PC, en onglets façon navigateur (**+** pour ouvrir, **×** pour fermer,
+  Annuler pendant 5 s, glisser pour réordonner) ; sur téléphone, dans la barre latérale **☰** (voir
+  « Nouveautés v1.5 » plus bas). Ordre synchronisé entre appareils.
+- **Champ Titre** en haut de la note (voir plus bas) ; sans titre, c'est la 1re ligne de la note.
+- **Barre du bas** : `Aa` (mise en forme, repliable) `•` `1.` `</>` `📎` `<> Insérer` (balise ou modèle),
+  puis actions Effacer Copier Coller (deux rangées sur téléphone, une seule à gauche/droite sur PC) ;
+  en haut : 📎 panneau des pièces jointes, ⚙ réglages et point d'état. Sur PC, colonne centrée.
 - **Listes** : `- ` et `1. ` (texte brut Markdown, que Claude comprend). Deux niveaux au plus :
   1er appui sur `1.` → `1.`, 2e → `a)`, 3e → plus de liste (idem `•` → `-`, `•`, rien).
   Entrée continue la liste (numéro suivant) ; Entrée sur un élément vide en sort ; Tab / Maj+Tab
@@ -34,12 +34,12 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
 - **Code** : bouton `</>` (balises ``` autour de la sélection ou de la ligne ; dans un bloc, les
   retire) et détection automatique au collage. Affiché plus petit, en police à chasse fixe et en
   couleur ; pas de listes automatiques dans le code ; Tab insère 2 espaces, Entrée garde le retrait.
-- **Balise** : entoure la sélection (ou la ligne) de `<nom>…</nom>` : un nom à taper ou une
+- **Balise** (bouton `<> Insérer`) : entoure la sélection (ou la ligne) de `<nom>…</nom>` : un nom à taper ou une
   suggestion (document, exemple, contexte, log, email). Sert à délimiter un texte collé (document,
   log, e-mail…) pour qu'il ne soit pas confondu avec vos consignes. Une ligne vide est ajoutée après
   la balise fermante pour enchaîner. Dans une balise, le bouton propose aussi de la retirer.
   Les balises s'affichent en violet.
-- **Modèle** : insère un squelette de prompt avec des titres `##` (Prompt complet : Contexte, Tâche,
+- **Modèle** (bouton `<> Insérer`) : insère un squelette de prompt avec des titres `##` (Prompt complet : Contexte, Tâche,
   Contraintes, Format de réponse attendu ; Texte à traiter ; Avec exemple). Les titres et balises
   **laissés vides ne sont pas copiés** (Copier indique « n parties vides ignorées »).
 - **Blocs longs repliés** : un bloc `<nom>…</nom>` ou ``` … ``` d'au moins **30 lignes ou
@@ -53,7 +53,7 @@ GitHub Pages ne sert que des fichiers statiques : la synchronisation passe par u
   texte et les archives ; aussi par glisser-déposer, ou Ctrl+V d'une capture (Win+Maj+S) ou d'un
   fichier copié dans l'explorateur. Synchronisées sur tous les appareils, 10 images et 10 fichiers
   au plus par onglet.
-  - **Images** : vignettes ; toucher une vignette : agrandir, copier, supprimer.
+  - **Images** : vignettes dans le panneau 📎 ; toucher une vignette : agrandir, copier, télécharger, supprimer.
   - **Fichiers texte** (code, `.txt`, `.json`, `.html`, `.js`, `.md`, `.csv`, `.svg`…, 25 Mo au plus) :
     carte 📄 (partagés en `nom.txt` quand le téléphone refuse leur type, ex. `.json` sur Android) ; s'ils font moins de 10 000 caractères, leur contenu est **inclus dans Copier**, après la
     note, dans `<document nom="…">…</document>` ; au-delà, ils voyagent en fichier (Partager, Partager
@@ -147,7 +147,7 @@ est reprise dans un onglet « (récup.) ».
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
 
-## Page de test : v1.5.3 (en essai)
+## Nouveautés v1.5 (v1.5.3)
 
 - **Nouveau look** : couleurs plus franches (bleu vif, rouge, vert), coins arrondis, ombres légères ;
   thèmes clair et sombre.
