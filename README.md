@@ -6,7 +6,7 @@ captures d'écran. Aucune authentification : un lien secret donne accès au bloc
 
 <https://vian31.github.io/note/> — « Ajouter à l'écran d'accueil » pour l'installer.
 
-**Version actuelle : v1.5.7** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
+**Version actuelle : v1.5.8** (dans le titre de la page et en tête de ⚙ Réglages). L'appli se met à jour
 d'elle-même : quand une version plus récente est publiée, elle se recharge en arrière-plan ou au
 retour sur l'appli (si rien n'attend d'être envoyé), sinon un message propose « Recharger ».
 ⚙ Réglages › **Charger la dernière version** force la mise à jour (caches de l'appli et des pièces
@@ -159,7 +159,7 @@ est reprise dans un onglet « (récup.) ».
 clés `groupes` et `tgroupes` de `database.rules.json` ; sinon les groupes restent sur l'appareil et un
 message le signale) :
 
-- **Créer** : clic droit (PC) ou appui long (téléphone) sur une note de la barre latérale → **＋ Nouveau groupe** (nom facultatif, couleur choisie automatiquement).
+- **Créer** : bouton **⋯** d'une note de la barre latérale (v1.5.8), ou clic droit (PC) / appui long (téléphone) sur la note → **＋ Nouveau groupe** (nom facultatif, couleur choisie automatiquement).
   Le même menu ajoute la note à un groupe existant, la déplace vers un autre, ou la retire du groupe.
 - Dans la barre latérale, un **en-tête de couleur** et un trait de couleur devant ses notes. Toucher l'en-tête **replie** le groupe (ses notes cachées, leur nombre affiché ;
   la note affichée reste visible) ou le déplie. Replié ou non : propre à chaque appareil.

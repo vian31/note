@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
-<title>Note v1.5.7 (test)</title>
+<title>Note v1.5.8 (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#ffffff">
 <script>
   // Version de l'appli : affichée dans ⚙ Réglages (vérifier que tous les appareils ont la même)
-  window.VERSION_NOTE = 'v1.5.7';
+  window.VERSION_NOTE = 'v1.5.8';
   document.title = 'Note ' + window.VERSION_NOTE + (/test\.html$/.test(location.pathname) ? ' (test)' : '');
   // Thème choisi dans les réglages, appliqué avant l'affichage (pas de flash)
   try { const t = localStorage.getItem('theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch {}
@@ -226,6 +226,8 @@
   .note-item .details { font-size: 13px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .note-item .exporter { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 17px; color: var(--doux); }
   .note-item .exporter:hover { background: var(--appui); color: var(--accent); }
+  .note-item .options { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 18px; color: var(--doux); }
+  .note-item .options:hover { background: var(--appui); color: var(--accent); }
   .note-item .fermer { flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 20px; color: var(--doux); }
   .note-item .fermer:hover { background: var(--appui); color: var(--danger); }
   .note-item.glisse { z-index: 2; background: var(--fond); box-shadow: var(--ombre); transition: none; }
@@ -1613,7 +1615,14 @@
     ex.setAttribute('aria-label', 'Exporter la note « ' + titre(o) + ' »');
     ex.hidden = !!o.verrou;
     ex.onclick = e => { e.stopPropagation(); exporterNote(o).catch(() => annoncer('Export impossible (mémoire ou réseau) : réessayer')); };
-    li.append(p, textes, ex, f);
+    // ⋯ : groupes (nouveau groupe, ajouter à un groupe, retirer) ; aussi par clic droit ou appui long
+    const op = document.createElement('button');
+    op.className = 'options';
+    op.textContent = '⋯';
+    op.title = 'Groupe : nouveau groupe, ajouter à un groupe, retirer du groupe';
+    op.setAttribute('aria-label', 'Groupe de la note « ' + titre(o) + ' »');
+    op.onclick = e => { e.stopPropagation(); menuNote(o); };
+    li.append(p, textes, op, ex, f);
     li.onclick = () => {
       if (aGlisse) return;
       if (o !== actif) choisir(o);
