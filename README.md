@@ -147,21 +147,25 @@ est reprise dans un onglet « (récup.) ».
 - **Page de test** : <https://vian31.github.io/note/test.html>, même code avec ses données rangées
   à part (`t1…`, `tn1…`, `ti1…`), pour essayer une nouveauté sans toucher aux vraies notes.
 
-## En essai sur la page de test (v1.5.7) : groupes d'onglets
+## En essai sur la page de test (v1.5.7) : notes à gauche sur PC, groupes d'onglets
+
+- **Sur PC, les notes sont dans la barre latérale de gauche**, comme sur téléphone (plus d'onglets en
+  haut) : rangée à côté de la note, sans voile, ouverte par défaut ; **☰** ou **×** la masque ou la
+  rouvre (choix mémorisé sur l'appareil). Choisir ou créer une note ne la ferme pas. Sur un très grand
+  écran, le panneau 📎 peut rester ouvert à droite en même temps.
+
 
 ⚠️ Pour synchroniser les groupes, republier les règles Firebase (`database.rules.json`, nouvelles clés
 `groupes` et `tgroupes`) ; sans cela, les groupes restent sur l'appareil (un message le signale).
 
-- **Créer** : clic droit sur un onglet (PC), appui long sur un onglet ou sur une note de la barre
-  latérale ☰ (téléphone) → **＋ Nouveau groupe** (nom facultatif, couleur choisie automatiquement).
+- **Créer** : clic droit (PC) ou appui long (téléphone) sur une note de la barre latérale → **＋ Nouveau groupe** (nom facultatif, couleur choisie automatiquement).
   Le même menu ajoute la note à un groupe existant, la déplace vers un autre, ou la retire du groupe.
-- **Étiquette de couleur** devant les notes du groupe (PC) ; dans la barre latérale, un en-tête et un
-  trait de couleur. Toucher l'étiquette **replie** le groupe (ses notes cachées, leur nombre affiché ;
+- Dans la barre latérale, un **en-tête de couleur** et un trait de couleur devant ses notes. Toucher l'en-tête **replie** le groupe (ses notes cachées, leur nombre affiché ;
   la note affichée reste visible) ou le déplie. Replié ou non : propre à chaque appareil.
-- **Menu du groupe** (clic droit ou appui long sur l'étiquette, ⋯ dans la barre latérale) : nom,
+- **Menu du groupe** (⋯ de l'en-tête, clic droit ou appui long) : nom,
   9 couleurs, replier, **＋ Nouvelle note dans le groupe**, **Dissocier** (les notes restent),
   **Fermer le groupe** (ferme ses notes ; Annuler pendant 5 s rend notes et groupe).
-- **Glisser** une note entre deux notes d'un groupe, ou juste après son étiquette, l'y fait entrer ;
+- **Glisser** une note (poignée ⋮⋮) entre deux notes d'un groupe, ou juste sous son en-tête, l'y fait entrer ;
   la glisser hors du groupe l'en fait sortir. Les notes d'un groupe restent côte à côte.
 - Synchronisés (envois conditionnels, rejoués en cas de conflit) et **chiffrés** comme les noms ;
   suivent un « Nouveau lien secret ». Fermer une note la retire de son groupe (Annuler l'y remet).

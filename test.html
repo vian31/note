@@ -341,9 +341,11 @@
       width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
       background: var(--fond); border-left: 1px solid var(--bord); border-right: 1px solid var(--bord);
     }
-    #entete { grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-areas: "onglets onglets onglets onglets" "titre pieces reglages etat"; padding-left: 8px; }
-    #menu-notes { display: none; }
-    #onglets { display: flex; margin-left: -8px; }
+    /* Notes dans la barre latérale de gauche (comme sur téléphone), rangée à côté de la note ; ☰ la masque */
+    #entete { padding-left: 8px; }
+    #panneau-notes { width: 300px; }
+    html.notes-fixe body { padding-left: 300px; }
+    html.notes-fixe #panneau-notes { border-radius: 0; box-shadow: none; border-right: 1px solid var(--bord); transition: none; }
     #titre-note { font-size: 24px; padding: 6px 10px; }
     nav { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: var(--fond); }
     nav .mef { flex-basis: 100%; gap: 6px; }
@@ -1715,7 +1717,7 @@
     li.onclick = () => {
       if (aGlisse) return;
       if (o !== actif) choisir(o);
-      basculerPanneau(panneauNotes, false);
+      if (!large.matches) basculerPanneau(panneauNotes, false);
     };
     surAppuiLong(li, () => menuNote(o)); // appui long ou clic droit : groupes
     return li;
@@ -1906,19 +1908,22 @@
   const panneauNotes = document.getElementById('panneau-notes'), panneauPieces = document.getElementById('panneau-pieces');
   const tresLarge = matchMedia('(min-width: 1280px)'), large = matchMedia('(min-width: 700px)');
   const ouvert = p => p.classList.contains('ouvert');
+  // Grand écran (PC) : la barre des notes se range à gauche de la note, sans voile (ouverte par défaut)
   function majPanneaux() {
-    const fixe = ouvert(panneauPieces) && tresLarge.matches;
+    const fixe = ouvert(panneauPieces) && tresLarge.matches, notesFixe = ouvert(panneauNotes) && large.matches;
     document.documentElement.classList.toggle('pieces-fixe', fixe);
-    voilePanneau.classList.toggle('visible', ouvert(panneauNotes) || (ouvert(panneauPieces) && !fixe));
+    document.documentElement.classList.toggle('notes-fixe', notesFixe);
+    voilePanneau.classList.toggle('visible', (ouvert(panneauNotes) && !notesFixe) || (ouvert(panneauPieces) && !fixe));
     document.getElementById('menu-notes').setAttribute('aria-expanded', ouvert(panneauNotes));
     document.getElementById('bouton-pieces').setAttribute('aria-expanded', ouvert(panneauPieces));
   }
   function basculerPanneau(p, ouvrir = !ouvert(p)) {
     if (ouvrir === ouvert(p)) return;
     p.classList.toggle('ouvert', ouvrir);
-    if (ouvrir && p === panneauNotes && !tresLarge.matches) panneauPieces.classList.remove('ouvert');
-    if (ouvrir && p === panneauPieces) panneauNotes.classList.remove('ouvert');
+    if (ouvrir && p === panneauNotes && !large.matches) panneauPieces.classList.remove('ouvert');
+    if (ouvrir && p === panneauPieces && !large.matches) panneauNotes.classList.remove('ouvert');
     if (p === panneauPieces) stock.ecrire('pieces-ouvert', ouvrir ? '1' : '');
+    if (p === panneauNotes && large.matches) stock.ecrire('notes-ouvert', ouvrir ? '' : '0');
     if (ouvrir) {
       if (document.activeElement && document.activeElement.closest?.('.cm-editor') && !large.matches) document.activeElement.blur(); // clavier fermé
       if (p === panneauNotes) listeNotes.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
@@ -1926,7 +1931,7 @@
     majPanneaux();
   }
   const fermerPanneaux = () => {
-    basculerPanneau(panneauNotes, false);
+    if (!large.matches) basculerPanneau(panneauNotes, false);
     if (!tresLarge.matches) basculerPanneau(panneauPieces, false);
   };
   document.getElementById('menu-notes').onclick = () => basculerPanneau(panneauNotes);
@@ -1937,7 +1942,8 @@
     if (e.key === 'Escape' && voile.hidden && document.getElementById('visionneuse').hidden && voilePanneau.classList.contains('visible')) fermerPanneaux();
   });
   tresLarge.addEventListener?.('change', majPanneaux);
-  large.addEventListener?.('change', () => { if (large.matches) basculerPanneau(panneauNotes, false); });
+  large.addEventListener?.('change', () => { basculerPanneau(panneauNotes, large.matches && stock.lire('notes-ouvert') !== '0'); majPanneaux(); });
+  if (large.matches && stock.lire('notes-ouvert') !== '0') basculerPanneau(panneauNotes, true);
   if (tresLarge.matches && stock.lire('pieces-ouvert')) basculerPanneau(panneauPieces, true);
 
   // ---- Ordre des onglets : modifié ici aussitôt, puis envoyé (conditionnel, rejoué si conflit) ----
@@ -2398,7 +2404,7 @@
   }
   document.getElementById('nouvel-onglet').addEventListener('mousedown', e => e.preventDefault());
   document.getElementById('nouvel-onglet').onclick = nouvelOnglet;
-  document.getElementById('ajout-note').onclick = () => { nouvelOnglet(); basculerPanneau(panneauNotes, false); };
+  document.getElementById('ajout-note').onclick = () => { nouvelOnglet(); if (!large.matches) basculerPanneau(panneauNotes, false); };
 
   function fermerOnglet(o) {
     if (ordre.length < 2) return;
